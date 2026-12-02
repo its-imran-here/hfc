@@ -272,13 +272,20 @@ export async function distributionOrders(scope: OfficeScope, f: DistributionFilt
       user: { select: { id: true, name: true, employeeId: true, floor: true, company: true, building: true } },
     },
   });
-  // Delivered sorting (owner's rule, 2026-12-02, superseding the §6.12
-  // unpaid-first grouping): purely by delivery time — the order most recently
-  // marked delivered sits on top. Pending stay oldest-first for the packing queue.
+  // Delivered sorting (owner's combined rule, clarified 2026-12-02 evening):
+  // unpaid delivered orders come first, most recently delivered on top; once
+  // an order is marked paid (Cash Paid / Wallet Charged) it sinks below every
+  // unpaid one, with paid orders keeping delivery-time order among themselves.
+  // Pending stay oldest-first for the packing queue.
   const pending = rows.filter((o) => o.status === "PENDING").sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   const delivered = rows
     .filter((o) => o.status === "DELIVERED")
-    .sort((a, b) => (b.deliveredAt?.getTime() ?? b.createdAt.getTime()) - (a.deliveredAt?.getTime() ?? a.createdAt.getTime()));
+    .sort((a, b) => {
+      const aPaid = a.paymentStatus !== "UNPAID" ? 1 : 0;
+      const bPaid = b.paymentStatus !== "UNPAID" ? 1 : 0;
+      if (aPaid !== bPaid) return aPaid - bPaid;
+      return (b.deliveredAt?.getTime() ?? b.createdAt.getTime()) - (a.deliveredAt?.getTime() ?? a.createdAt.getTime());
+    });
   const cancelled = rows.filter((o) => o.status === "CANCELLED").sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   return [...pending, ...delivered, ...cancelled];
 }
