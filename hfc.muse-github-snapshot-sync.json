@@ -1,0 +1,58 @@
+[
+  {
+    "sha": "cff897a9f0a4fa9090d0cabfb0a45c7f94386e28",
+    "files": {
+      "src/server/summary.ts": "0285b3b2d3b31b799b205ac945ad6f4b187b559725a0a68ad313e0a7f3a36237",
+      "src/components/member/stats-grid.tsx": "d09651c4bed86913ba6dc2b82f32b83b062888a057553dce0a102c73a5f0e4ae",
+      "src/app/admin/users/[memberId]/page.tsx": "98813e877dc00148abfb497822338a3ea556ae92be42de9a935e24b7a3efc585",
+      "src/components/admin/clear-history.tsx": "a034e0ac065c88b3d7d2c0eaa2f78af70790b12d2ed4e6d3421a1732711aff08",
+      "src/components/shell/admin-nav.tsx": "225c428aa314ccafc7216b9aabd5d9a0c88c2cdd35f5a3ed4a60bfff2e4b3fc8",
+      "src/app/admin/layout.tsx": "83a5172e762322fafbfc686fa5d6225bb578bb76585065150ded1b37621815af",
+      "src/server/stats.ts": "8c8d52a413e2480f0ce956fa3a65ec6de137facce9a603db7e79521dbfb09835",
+      "src/components/admin/dashboard-home.tsx": "ef72f80c3a16139ba0f6e4d1e2023ab27e2f3ce72d9c8ff44308ddbaffbde5bd"
+    }
+  },
+  {
+    "sha": "ab75485d871df6a465f43c39f9b8180cb26461e8",
+    "files": {
+      "src/app/admin/users/page.tsx": "9bdbc1040ee57cc9de47191fcf9a1e79e1f51114dc7cac92ad61d4db62b68f02",
+      "src/components/admin/user-card.tsx": "584695002d26a331d054ead1ead5ec972b4544059e2dc2a24ed2a4c2b57b3d57",
+      "src/components/admin/filters.tsx": "8ae146109310c4e61da67040e6b8410a9817b5643276f6ff1a7a0cdbd0513aba",
+      "src/app/app/page.tsx": "421626c270a8ea8c9fa6079189143210a3390c33acdbfc4ce7651cb9a15b3774",
+      "src/components/member/slot-menu.tsx": "35d951cbb88e481a6ac78adb223770fd31156724486d6e35d29a7c243f3715d8"
+    }
+  },
+  {
+    "sha": "70e5bc213e990a4be62937964e548901a11bc430",
+    "files": {
+      "src/components/admin/filters.tsx": "8df9fd1d015fa3049bbfdda8d15a5de1b8b2ad1c25cf6caa38c0a0e3afe050b2",
+      "src/app/admin/users/page.tsx": "8416147d13242ce4f35a1da1005064a473b4c8936df43697916084393d4c27a1",
+      "src/components/admin/user-card.tsx": "190bfc9622ad835afb2f96516f2d1b9d6b673fc034f2120e85961631a8ae05b9",
+      "src/server/members.ts": "e374f1411ca14d2751a911d62f9852992a3665f7bc42dc64dc1d2ca1f9aec2af"
+    }
+  },
+  {
+    "sha": "a071b443b255d76eb58cb38a0e6d3b7cc7e668c4",
+    "files": {
+      "src/app/admin/layout.tsx": "98081ee501fbddc4882935909b2b04d9885b3a5c0bfc16dab23293b3ed5b4163",
+      "src/components/shell/admin-nav.tsx": "09b50dc9bfc69ddd5e2769e9b89c52c5566a36210207469f8de7ff980b93f0e3",
+      "src/components/theme/theme-toggle.tsx": "558a61b8affe1b534141bedf725e9f992653c3267fba0a951fd4c0f5a42869a5"
+    }
+  },
+  {
+    "sha": "1711ba9fd5af55b8da90ced39c62a18f2749c57b",
+    "files": {
+      "prisma/schema.prisma": "f2ab62fc57eb98ab5499ec3a90524690df0102655a1f698066ace6415d68e94d",
+      "prisma/migrations/0006_order_number/migration.sql": "c8bd573afefc2c43cab02256ee84f6a869e8c18f0e9ead7b0c45e680e34b494e",
+      "prisma/seed.ts": "41312db583eed352a95254a676a4c4e9423028135bd591d2100bfabf64198e4e",
+      "src/server/orders.ts": "7edd40d8e12cb65b62cd409f8981294eaf32b9635714fd65a5f41a9031ad63c2",
+      "src/server/summary.ts": "8925d255bebdc51549643ff5ee91eff25e34037f8934bd5c5d590302e6d53c77",
+      "src/lib/labels.ts": "33fb63199fc7a9e5034384fbeb00127a2fddb883f6e1ac819511456b8a45fa76",
+      "src/lib/time.ts": "7ccc8727f5b29dbfd3fb7c664a4b6871d68b44d96c4bcc46736bce4b8de8fb98",
+      "src/components/member/activity-list.tsx": "babdbb9e4f79910f4376659d7c6e4aa9904699e8b1732c6fe056d44e24852c72",
+      "src/components/member/slot-menu.tsx": "70d9b7a503992d16cded9b20222e5afefccd648bbae0f52e1000e7a4bd927a73",
+      "src/app/app/page.tsx": "d962ce9c49e336081206415b63bfc3b39a6211eaabdf8b8772a112ab5417cf52",
+      "src/app/app/orders/page.tsx": "285f782a11f7f292c43bc3a041350daa98ba62e20d670803bc0a9cec8c8b6e41"
+    }
+  }
+]
