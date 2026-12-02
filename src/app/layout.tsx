@@ -12,12 +12,12 @@ const themeBoot = `(function(){try{var k="hfc-theme";var s=localStorage.getItem(
 export const metadata: Metadata = {
   title: { default: "Home Flavour Catering", template: "%s · Home Flavour Catering" },
   description: "Office lunch, one tap. Order before cutoff, delivered to your floor.",
+  // One logo file serves every icon role (owner's call, 2026-12-02): the
+  // artwork is identical at 180/192/500/512, so /logo.png (500×500) is the
+  // favicon, the Apple touch icon and the PWA icon — browsers scale it down.
   icons: {
-    icon: [
-      { url: "/favicon.ico", sizes: "32x32" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-    ],
-    apple: "/apple-touch-icon.png",
+    icon: [{ url: "/logo.png", sizes: "500x500", type: "image/png" }],
+    apple: "/logo.png",
   },
   appleWebApp: { capable: true, title: "Home Flavour", statusBarStyle: "black-translucent" },
 };
