@@ -63,15 +63,16 @@ export async function weeklyOptions(officeId: string) {
  *    row, so a cancellation can reopen a capped dish and clearing a StockOut does not
  *    change the cap.
  *
- * `ordered` / `remaining` are ADMIN-ONLY numbers. Member-facing code must never receive
- * them — members get only the derived `available` boolean (spec §5/§14.3/§20).
+ * `ordered` stays an admin-only number. `remaining` also reaches the member
+ * home since 2026-12-04: the owner reversed the old no-numbers rule (spec
+ * §5/§14.3) and members now see the available count on each dish.
  */
 export type LiveOption = MenuOption & {
   stockedOut: boolean;
   ordered: number;
-  /** Null = unlimited and not manually stocked out. 0 = blocked. Admin-only. */
+  /** Null = unlimited and not manually stocked out. 0 = blocked. */
   remaining: number | null;
-  /** The only stock signal member-facing code may use. */
+  /** Derived stock signal: false exactly when remaining is 0. */
   available: boolean;
 };
 

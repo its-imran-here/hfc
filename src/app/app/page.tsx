@@ -34,8 +34,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   // home page (Service Notice banner), not just find the slots closed.
   const offRow = zone ? await prisma.dayOff.findUnique({ where: { officeId_date: { officeId: zone.id, date } } }) : null;
   const dayOff = !!offRow;
-  // Members see stocked-out dishes too (flagged "Stock Out"), but NEVER numeric stock:
-  // only the `available` boolean crosses into the member payload (spec §5/§14.3).
+  // Members see stocked-out dishes too, and since 2026-12-04 they also see the
+  // available count per dish (owner reversed the old no-numbers rule).
   const options = zone && !dayOff ? await optionsForDate(zone.id, date, { includeStockedOut: true }) : [];
   const mine = await prisma.order.findMany({
     where: { userId: viewer.id, mealDate: date, status: { not: "CANCELLED" } },
@@ -56,7 +56,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         closesLabel: closesLabel(date, cutoff, state.open),
         items: options
           .filter((o) => o.slot === slot)
-          .map((o) => ({ id: o.id, title: o.title, description: o.description, price: o.price, imageUrl: o.imageUrl, available: o.available })),
+          .map((o) => ({ id: o.id, title: o.title, description: o.description, price: o.price, imageUrl: o.imageUrl, available: o.available, stockLeft: o.remaining })),
       };
     });
 

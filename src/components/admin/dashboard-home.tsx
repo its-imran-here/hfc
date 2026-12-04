@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Banknote, Check, CheckCircle2, ChevronDown, ChevronRight, Clock, Package, ShoppingBag, TrendingUp, UserMinus, Users, Wallet } from "lucide-react";
+import { Banknote, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, Clock, Package, ShoppingBag, TrendingUp, UserMinus, Users, Wallet } from "lucide-react";
 import { resumeCateringAction, setDayOffRangeAction } from "@/actions/admin-team";
 import { useQueryParam } from "@/components/admin/filters";
 import { useAct } from "@/components/ui/use-act";
@@ -43,6 +44,11 @@ export function DashboardHome({
   note,
   offFrom,
   offTo,
+  period,
+  periodLabel,
+  month,
+  rangeFrom,
+  rangeTo,
   stats,
 }: {
   date: string;
@@ -60,8 +66,13 @@ export function DashboardHome({
   note: string | null;
   offFrom: string | null;
   offTo: string | null;
+  period: string;
+  periodLabel: string;
+  month: string;
+  rangeFrom: string;
+  rangeTo: string;
   stats: {
-    todaysOrders: number;
+    totalOrders: number;
     portions: number;
     delivered: number;
     pending: number;
@@ -76,6 +87,7 @@ export function DashboardHome({
 }) {
   const setParam = useQueryParam();
   const [dayOffOpen, setDayOffOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const cutoffLine = `Lunch cutoff ${lunchCutoff} · Dinner cutoff ${dinnerCutoff}${
     office === "all" ? " (All offices: earliest cutoff shown)" : ""
   }`;
@@ -125,9 +137,24 @@ export function DashboardHome({
         </p>
       </div>
 
-      <h2 className="mb-3 mt-2 text-[22px] font-extrabold tracking-tight">Today&apos;s Overview</h2>
+      <div className="mb-3 mt-2 flex items-center justify-between gap-3">
+        <h2 className="text-[22px] font-extrabold tracking-tight">Dashboard Overview</h2>
+        <div className="flex shrink-0 items-center gap-2">
+          {period !== "today" ? (
+            <span className="rounded-full bg-ink/[0.06] px-3 py-1.5 text-xs font-bold text-ink-muted dark:bg-white/10">{periodLabel}</span>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setHistoryOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#5B4CF5]/10 px-3.5 py-1.5 text-[13px] font-bold text-[#5B4CF5] transition hover:bg-[#5B4CF5]/15"
+          >
+            <CalendarDays className="h-4 w-4" />
+            History Filter
+          </button>
+        </div>
+      </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatTile label="Today's Orders" value={stats.todaysOrders} icon={<ShoppingBag className="h-[23px] w-[23px]" />} className="bg-[#5B4CF5] text-white" labelClass="text-white/85" />
+        <StatTile label="Total Orders" value={stats.totalOrders} icon={<ShoppingBag className="h-[23px] w-[23px]" />} className="bg-[#5B4CF5] text-white" labelClass="text-white/85" />
         <StatTile label="Portions to Pack" value={stats.portions} icon={<Package className="h-[23px] w-[23px]" />} className="bg-[#0B0B0F] text-white dark:bg-[#1D1D22]" labelClass="text-white/70" />
         <StatTile label="Delivered" value={stats.delivered} icon={<CheckCircle2 className="h-[23px] w-[23px]" />} className="bg-[#E4F5E4]" labelClass="text-[#2E7D32]" valueClass="text-[#1E9E4A]" iconClass="text-[#1E9E4A]" />
         <StatTile label="Pending" value={stats.pending} icon={<Clock className="h-[23px] w-[23px]" />} className="bg-[#FBF0DC]" labelClass="text-[#B57E1E]" valueClass="text-[#D9930D]" iconClass="text-[#D9930D]" />
@@ -164,6 +191,178 @@ export function DashboardHome({
       </section>
 
       <DayOffModal open={dayOffOpen} office={office} date={date} onClose={() => setDayOffOpen(false)} />
+      <HistoryFilterModal
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        period={period}
+        month={month}
+        rangeFrom={rangeFrom}
+        rangeTo={rangeTo}
+        today={date}
+      />
+    </div>
+  );
+}
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+type PeriodMode = "today" | "monthly" | "all" | "custom";
+
+/** Dashboard history filter (owner, 2026-12-04): Today is the default view;
+ * Monthly / All Time / Custom re-aim the overview tiles at another period. */
+function HistoryFilterModal({
+  open,
+  onClose,
+  period,
+  month,
+  rangeFrom,
+  rangeTo,
+  today,
+}: {
+  open: boolean;
+  onClose: () => void;
+  period: string;
+  month: string;
+  rangeFrom: string;
+  rangeTo: string;
+  today: string;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [mode, setMode] = useState<PeriodMode>("today");
+  const [selMonth, setSelMonth] = useState(1);
+  const [selYear, setSelYear] = useState(2026);
+  const [from, setFrom] = useState(today);
+  const [to, setTo] = useState(today);
+
+  useEffect(() => {
+    if (!open) return;
+    setMode(period === "monthly" || period === "all" || period === "custom" ? period : "today");
+    const [y, m] = (month || today.slice(0, 7)).split("-").map(Number);
+    setSelYear(y || Number(today.slice(0, 4)));
+    setSelMonth(m || 1);
+    setFrom(rangeFrom || today);
+    setTo(rangeTo || today);
+  }, [open, period, month, rangeFrom, rangeTo, today]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+  const invalid = mode === "custom" && (!from || !to || to < from);
+  const thisYear = Number(today.slice(0, 4));
+  const years = [thisYear - 1, thisYear, thisYear + 1];
+
+  function apply() {
+    if (invalid) return;
+    const next = new URLSearchParams(params.toString());
+    next.delete("period");
+    next.delete("month");
+    next.delete("from");
+    next.delete("to");
+    if (mode === "monthly") {
+      next.set("period", "monthly");
+      next.set("month", `${selYear}-${String(selMonth).padStart(2, "0")}`);
+    } else if (mode === "all") {
+      next.set("period", "all");
+    } else if (mode === "custom") {
+      next.set("period", "custom");
+      next.set("from", from);
+      next.set("to", to);
+    }
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    onClose();
+  }
+
+  const tabCls = (m: PeriodMode) =>
+    cn("rounded-full px-1 py-2 text-[13px] font-semibold", mode === m ? "bg-[#0B0B0F] text-white" : "text-ink-muted");
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="history-filter-title">
+      <button aria-label="Close dialog" className="absolute inset-0 bg-[#0B0B0F]/40" onClick={onClose} />
+      <div className="relative w-full max-w-md rounded-3xl bg-rice p-5 shadow-[0_16px_40px_rgba(11,11,15,0.16)]">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <h2 id="history-filter-title" className="text-lg font-semibold">
+            Dashboard Date Filter
+          </h2>
+          <button type="button" onClick={onClose} className="text-sm text-ink-muted hover:text-ink" aria-label="Close">
+            ✕
+          </button>
+        </div>
+
+        <div className="grid grid-cols-4 gap-1 rounded-full bg-ink/[0.05] p-1 dark:bg-white/10">
+          <button type="button" className={tabCls("today")} onClick={() => setMode("today")}>
+            Today
+          </button>
+          <button type="button" className={tabCls("monthly")} onClick={() => setMode("monthly")}>
+            Monthly
+          </button>
+          <button type="button" className={tabCls("all")} onClick={() => setMode("all")}>
+            All Time
+          </button>
+          <button type="button" className={tabCls("custom")} onClick={() => setMode("custom")}>
+            Custom
+          </button>
+        </div>
+
+        {mode === "monthly" ? (
+          <div className="mt-4 grid gap-3">
+            <label className="block">
+              <span className="field-label">Select month</span>
+              <select className="input" value={selMonth} onChange={(e) => setSelMonth(Number(e.target.value))}>
+                {MONTH_NAMES.map((name, i) => (
+                  <option key={name} value={i + 1}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="field-label">Select year</span>
+              <select className="input" value={selYear} onChange={(e) => setSelYear(Number(e.target.value))}>
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        ) : null}
+
+        {mode === "custom" ? (
+          <div className="mt-4">
+            <p className="mb-2 text-sm font-semibold">Select Date Range</p>
+            <div className="grid gap-3">
+              <label className="block">
+                <span className="field-label">From Date</span>
+                <input className="input" type="date" required value={from} onChange={(e) => setFrom(e.target.value)} />
+              </label>
+              <label className="block">
+                <span className="field-label">To Date</span>
+                <input className="input" type="date" required value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+              </label>
+            </div>
+            {invalid ? <p className="mt-2 text-xs text-[#E03131]">To Date is before From Date.</p> : null}
+          </div>
+        ) : null}
+
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="btn btn-primary" disabled={invalid} onClick={apply}>
+            Apply Filter
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

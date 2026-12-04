@@ -67,6 +67,12 @@ export function fmtDayMonth(dateStr: string): string {
   return `${d.getUTCDate()} ${MONTHS_LONG[d.getUTCMonth()]}`;
 }
 
+/** "December 2026" for a "YYYY-MM" month string. */
+export function fmtMonth(monthStr: string): string {
+  const [y, m] = monthStr.split("-").map(Number);
+  return `${MONTHS_LONG[(m ?? 1) - 1]} ${y}`;
+}
+
 /** "14 Nov" */
 export function fmtShort(dateStr: string): string {
   const d = new Date(`${dateStr}T00:00:00Z`);
