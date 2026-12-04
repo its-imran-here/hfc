@@ -34,8 +34,10 @@ export type MenuItem = {
   description: string | null;
   price: number;
   imageUrl: string | null;
-  /** Availability ONLY — no numeric stock ever reaches the member UI (spec §5/§14.3). */
   available: boolean;
+  /** Portions left for this dish today; null = unlimited. Shown to members as
+   * the availability pill (owner's rule, 2026-12-04). */
+  stockLeft: number | null;
 };
 export type ExistingOrder = {
   id: string;
@@ -123,6 +125,17 @@ function UnavailablePill() {
 }
 
 const PILL = "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold";
+
+/** Availability pill on the price row (owner's colour rule, 2026-12-04):
+ * 10 or more left → green "Available: N"; 1–9 → orange "Only N left";
+ * 0 → red "Sold Out". Unlimited stock (null) shows no pill. */
+function StockPill({ left }: { left: number | null }) {
+  if (left === null) return null;
+  if (left <= 0)
+    return <span className={`${PILL} shrink-0 bg-[#FDECEC] text-[#D92B2B] dark:bg-[#2A1414] dark:text-[#FF8787]`}>Sold Out</span>;
+  if (left < 10) return <span className={`${PILL} shrink-0 bg-[#FEF3C7] text-[#B45309] dark:bg-[#2A2008] dark:text-[#FBBF24]`}>Only {left} left</span>;
+  return <span className={`${PILL} shrink-0 bg-[#E7F7EE] text-[#1E9E5A] dark:bg-[#0F2A1D] dark:text-[#4ADE80]`}>Available: {left}</span>;
+}
 
 function DeliveryPill({ status }: { status: string }) {
   if (status === "DELIVERED")
@@ -237,14 +250,17 @@ function SlotBox({
                 <div className="relative aspect-[4/3] overflow-hidden rounded-[0.9rem] bg-[#E7E7E4] dark:bg-[#14141C]">
                   <DishPhoto src={it.imageUrl} alt="" sizes="(min-width:1024px) 280px, 45vw" />
                   {!it.available ? (
-                    <span className="absolute right-2 top-2 rounded-full bg-[#E03131] px-2.5 py-1 text-[11px] font-bold text-white shadow">Stock Out</span>
+                    <span className="absolute right-2 top-2 rounded-full bg-[#E03131] px-2.5 py-1 text-[11px] font-bold text-white shadow">Sold Out</span>
                   ) : null}
                 </div>
                 <p className="mt-2.5 line-clamp-2 text-[16px] font-bold leading-snug">{it.title}</p>
                 {/* What's served with the dish (ভাত + ভাজি + ভর্তা + ডাল …) — the
                     old website showed this under the title; members order by it. */}
                 {it.description ? <p className="mt-1 text-[13px] leading-snug text-ink-muted">{it.description}</p> : null}
-                <p className="tnum mt-0.5 text-[15px] font-extrabold text-[#5B4CF5]">{taka(it.price)}</p>
+                <div className="mt-0.5 flex items-center justify-between gap-2">
+                  <p className="tnum text-[15px] font-extrabold text-[#5B4CF5]">{taka(it.price)}</p>
+                  <StockPill left={it.stockLeft} />
+                </div>
                 <div className="mt-2">{!it.available ? <UnavailablePill /> : <Stepper qty={qty} disabled={!s.open} onQty={(q) => setQty(it.id, q)} label={it.title} />}</div>
               </li>
             );

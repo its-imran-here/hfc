@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Download, X } from "lucide-react";
 import { toast } from "sonner";
 
-type InstallEvent = Event & { prompt: () => Promise<void> };
+type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 const KEY = "hfc-install-dismissed-until";
 
 /** PWA install banner ("Install app / Install / Not now / ×"). */
@@ -37,9 +37,14 @@ export function InstallPrompt() {
 
   async function install() {
     if (deferred) {
-      await deferred.prompt();
+      const evt = deferred;
       setDeferred(null);
-      dismiss(365);
+      await evt.prompt();
+      const choice = await evt.userChoice.catch(() => ({ outcome: "dismissed" as const }));
+      // Only a completed install retires the banner for a year. If the member
+      // cancels the browser's own dialog, keep the offer around (1-day snooze)
+      // instead of hiding it for a year as the old code did.
+      dismiss(choice.outcome === "accepted" ? 365 : 1);
     } else {
       toast.info("Use your browser menu and choose “Add to Home screen” / “Install app”.");
     }

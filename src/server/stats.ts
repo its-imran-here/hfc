@@ -5,7 +5,16 @@ import { addDays, isDateStr } from "@/lib/time";
 import { listOffices, type OfficeScope } from "@/server/offices";
 import { memberScopeWhere } from "@/server/members";
 
-export type DashboardFilters = { officeId?: string; floor?: string; date: string };
+export type DashboardFilters = {
+  officeId?: string;
+  floor?: string;
+  /** Today — the pack list and other day-bound parts always use this date. */
+  date: string;
+  /** History-filter range for the overview tiles (owner, 2026-12-04). Both null
+   * = all time; when omitted entirely the range is just `date`. */
+  from?: string | null;
+  to?: string | null;
+};
 
 function scopedOfficeIds(scope: OfficeScope, officeId?: string): string[] | null {
   if (officeId && officeId !== "all") return scope && !scope.includes(officeId) ? [] : [officeId];
@@ -16,31 +25,38 @@ export async function dashboardStats(scope: OfficeScope, f: DashboardFilters) {
   const officeIds = scopedOfficeIds(scope, f.officeId);
   const floor = f.floor && f.floor !== "all" ? f.floor : undefined;
 
-  const orderWhere: Prisma.OrderWhereInput = {
-    mealDate: f.date,
+  // The overview tiles follow the history-filter range; the pack list below
+  // always stays on today (it is the kitchen's work queue, not a report).
+  const from = f.from === undefined ? f.date : f.from;
+  const to = f.to === undefined ? f.date : f.to;
+  const rangeWhere: Prisma.OrderWhereInput = {
+    ...(from || to ? { mealDate: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}),
     ...(officeIds ? { officeId: { in: officeIds } } : {}),
     ...(floor ? { user: { floor } } : {}),
   };
+  const orderInclude = {
+    office: { select: { id: true, name: true } },
+    items: { include: { option: { select: { imageUrl: true } } } },
+    user: { select: { id: true, name: true, floor: true, company: true } },
+  } satisfies Prisma.OrderInclude;
   const userWhere: Prisma.UserWhereInput = {
     banned: false,
     ...(officeIds ? { zoneId: { in: officeIds } } : memberScopeWhere(null)),
     ...(floor ? { floor } : {}),
   };
 
-  const [orders, users] = await Promise.all([
+  const [orders, packOrders, users] = await Promise.all([
+    prisma.order.findMany({ where: rangeWhere, include: orderInclude, orderBy: [{ createdAt: "asc" }] }),
     prisma.order.findMany({
-      where: orderWhere,
-      include: {
-        office: { select: { id: true, name: true } },
-        items: { include: { option: { select: { imageUrl: true } } } },
-        user: { select: { id: true, name: true, floor: true, company: true } },
-      },
+      where: { mealDate: f.date, ...(officeIds ? { officeId: { in: officeIds } } : {}), ...(floor ? { user: { floor } } : {}) },
+      include: orderInclude,
       orderBy: [{ createdAt: "asc" }],
     }),
     prisma.user.findMany({ where: userWhere, select: { id: true, balance: true } }),
   ]);
 
   const live = orders.filter((o) => o.status !== "CANCELLED");
+  const packLive = packOrders.filter((o) => o.status !== "CANCELLED");
 
   let creditBalance = 0;
   let outstandingDue = 0;
@@ -62,7 +78,7 @@ export async function dashboardStats(scope: OfficeScope, f: DashboardFilters) {
     string,
     { key: string; slot: string; title: string; imageUrl: string | null; orders: number; portions: number; amount: number; offices: Map<string, PackOffice> }
   >();
-  for (const o of live) {
+  for (const o of packLive) {
     for (const item of o.items) {
       const key = `${item.slot}|${item.title}`;
       const entry = pack.get(key) ?? {
@@ -96,8 +112,9 @@ export async function dashboardStats(scope: OfficeScope, f: DashboardFilters) {
     }
   }
 
-  // "Total Cash Paid" (spec §3.4) = cash collected on the dashboard date (by paidAt,
-  // Asia/Dhaka), across orders in scope — not merely cash-paid orders for that meal date.
+  // "Total Cash Received" = cash collected inside the history-filter range
+  // (by paidAt, Asia/Dhaka), across orders in scope — not merely cash-paid
+  // orders for those meal dates.
   const dhakaDate = (d: Date) => new Date(d.getTime() + 6 * 3600_000).toISOString().slice(0, 10);
   const cashRows = await prisma.order.findMany({
     where: {
@@ -110,7 +127,7 @@ export async function dashboardStats(scope: OfficeScope, f: DashboardFilters) {
   });
 
   return {
-    todaysOrders: live.length,
+    totalOrders: live.length,
     portions: live.reduce((s, o) => s + o.items.reduce((q, i) => q + i.quantity, 0), 0),
     delivered: live.filter((o) => o.status === "DELIVERED").length,
     pending: live.filter((o) => o.status === "PENDING").length,
@@ -118,7 +135,13 @@ export async function dashboardStats(scope: OfficeScope, f: DashboardFilters) {
     // Pending orders are work to do, not money earned — they must not
     // inflate Total Sale (owner's rule, 2026-11-24).
     totalSales: live.filter((o) => o.status === "DELIVERED").reduce((s, o) => s + o.amount, 0),
-    cashPaid: cashRows.filter((o) => o.paidAt && dhakaDate(o.paidAt) === f.date).reduce((s, o) => s + o.amount, 0),
+    cashPaid: cashRows
+      .filter((o) => {
+        if (!o.paidAt) return false;
+        const d = dhakaDate(o.paidAt);
+        return (!from || d >= from) && (!to || d <= to);
+      })
+      .reduce((s, o) => s + o.amount, 0),
     creditBalance,
     activeUsers: users.length,
     usersWithDue,

@@ -13,10 +13,12 @@ export const metadata: Metadata = {
   title: { default: "Home Flavour Catering", template: "%s · Home Flavour Catering" },
   description: "Office lunch, one tap. Order before cutoff, delivered to your floor.",
   // One logo file serves every icon role (owner's call, 2026-12-02): the
-  // artwork is identical at 180/192/500/512, so /logo.png (500×500) is the
-  // favicon, the Apple touch icon and the PWA icon — browsers scale it down.
+  // artwork is identical at every size, so /logo.png is the favicon, the
+  // Apple touch icon and the PWA icon — browsers scale it down. The declared
+  // size must match the file's real 512×512: when it said 500×500 Chrome
+  // rejected the icon and never offered the install prompt (fixed 2026-12-04).
   icons: {
-    icon: [{ url: "/logo.png", sizes: "500x500", type: "image/png" }],
+    icon: [{ url: "/logo.png", sizes: "512x512", type: "image/png" }],
     apple: "/logo.png",
   },
   appleWebApp: { capable: true, title: "Home Flavour", statusBarStyle: "black-translucent" },
