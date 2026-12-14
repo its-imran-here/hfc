@@ -89,7 +89,7 @@ export function DashboardHome({
   const [dayOffOpen, setDayOffOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const cutoffLine = `Lunch cutoff ${lunchCutoff} · Dinner cutoff ${dinnerCutoff}${
-    office === "all" ? " (All offices: earliest cutoff shown)" : ""
+    office === "all" ? " (earliest shown)" : ""
   }`;
   const range =
     offFrom && offTo ? (offFrom === offTo ? fmtDay(offFrom) : `${fmtShort(offFrom)} to ${fmtShort(offTo)}`) : fmtDay(date);
@@ -109,49 +109,50 @@ export function DashboardHome({
         <ChipSelect label="Floor" value={floor} options={[{ value: "all", label: "All floors" }, ...floors]} onChange={(v) => setParam("floor", v)} />
       </div>
 
-      {/* Catering status + day-off controls, boxed in a border. */}
+      {/* Catering status + day-off controls, boxed in a border. One line each:
+          status pill + button share a row, cutoff text stays on one line. */}
       <div className="mb-4 rounded-2xl border border-line p-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-nowrap items-center gap-2">
           <span
             className={cn(
-              "inline-flex h-11 items-center gap-2 rounded-full px-3.5 text-sm font-semibold",
+              "inline-flex h-11 min-w-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold sm:gap-2 sm:px-3.5 sm:text-sm",
               closed || partial ? "bg-ink/10 text-ink" : "bg-[#D4FF3A] text-[#0B0B0F]",
             )}
           >
-            {closed || partial ? null : <Check className="h-4 w-4" strokeWidth={3} />}
-            <span className="lg:hidden">{closed ? "Catering off" : partial ? "Partly off" : `Catering open · ${fmtShort(date)}`}</span>
-            <span className="hidden lg:inline">{closed || partial ? offTitle : "Catering open"}</span>
+            {closed || partial ? null : <Check className="h-4 w-4 shrink-0" strokeWidth={3} />}
+            <span className="truncate lg:hidden">{closed ? "Catering off" : partial ? "Partly off" : `Catering open · ${fmtShort(date)}`}</span>
+            <span className="hidden truncate lg:inline">{closed || partial ? offTitle : "Catering open"}</span>
           </span>
           {closed ? (
             <ResumeButton office={office} />
           ) : (
-            <button type="button" className="btn btn-ghost h-11" onClick={() => setDayOffOpen(true)}>
+            <button type="button" className="btn btn-ghost h-11 shrink-0 whitespace-nowrap" onClick={() => setDayOffOpen(true)}>
               Take day off
             </button>
           )}
           {partial ? <ResumeButton office={office} /> : null}
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+        <p className={cn("mt-2 text-[11px] leading-relaxed text-ink-muted sm:text-xs", closed || partial ? "" : "overflow-hidden text-ellipsis whitespace-nowrap")}>
           <span className="hidden lg:inline">{closed || partial ? offTitle : openTitle}. </span>
           {subtitle}
         </p>
       </div>
 
-      <div className="mb-3 mt-2 flex items-center justify-between gap-3">
-        <h2 className="text-[22px] font-extrabold tracking-tight">Dashboard Overview</h2>
-        <div className="flex shrink-0 items-center gap-2">
-          {period !== "today" ? (
-            <span className="rounded-full bg-ink/[0.06] px-3 py-1.5 text-xs font-bold text-ink-muted dark:bg-white/10">{periodLabel}</span>
-          ) : null}
+      <div className="mb-3 mt-2">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="whitespace-nowrap text-[22px] font-extrabold tracking-tight">Dashboard Overview</h2>
           <button
             type="button"
             onClick={() => setHistoryOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#5B4CF5]/10 px-3.5 py-1.5 text-[13px] font-bold text-[#5B4CF5] transition hover:bg-[#5B4CF5]/15"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#5B4CF5]/10 px-3.5 py-1.5 text-[13px] font-bold text-[#5B4CF5] transition hover:bg-[#5B4CF5]/15"
           >
             <CalendarDays className="h-4 w-4" />
             History Filter
           </button>
         </div>
+        {/* The selected period always shows under the title: Today by default,
+            or whatever the History Filter picked. */}
+        <span className="mt-2 inline-block rounded-full bg-ink/[0.06] px-3 py-1.5 text-xs font-bold text-ink-muted dark:bg-white/10">{periodLabel}</span>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatTile label="Total Orders" value={stats.totalOrders} icon={<ShoppingBag className="h-[23px] w-[23px]" />} className="bg-[#5B4CF5] text-white" labelClass="text-white/85" />
@@ -530,7 +531,7 @@ function EmptyState({ title, body }: { title: string; body: string }) {
 function ResumeButton({ office }: { office: string }) {
   const { act, pending } = useAct();
   return (
-    <button type="button" className="btn btn-primary h-11" disabled={pending} onClick={() => act(() => resumeCateringAction(office), { success: "Catering resumed" })}>
+    <button type="button" className="btn btn-primary h-11 shrink-0 whitespace-nowrap" disabled={pending} onClick={() => act(() => resumeCateringAction(office), { success: "Catering resumed" })}>
       Resume catering
     </button>
   );

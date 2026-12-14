@@ -295,11 +295,13 @@ export async function distributionOrders(scope: OfficeScope, f: DistributionFilt
       user: { select: { id: true, name: true, employeeId: true, floor: true, company: true, building: true } },
     },
   });
-  // Delivered sorting (owner's combined rule, clarified 2026-12-02 evening):
-  // unpaid delivered orders come first, most recently delivered on top; once
-  // an order is marked paid (Cash Paid / Wallet Charged) it sinks below every
-  // unpaid one, with paid orders keeping delivery-time order among themselves.
-  // Pending stay oldest-first for the packing queue.
+  // Delivered sorting (owner's serial rule, clarified 2026-12-02 and
+  // 2026-12-14): unpaid delivered orders come first, most recently delivered
+  // on top; marking an order paid (Cash Paid / Wallet Charged) sinks it below
+  // every unpaid one, and the paid section is ordered by payment time — the
+  // order he just settled sits at the top of the settled section, not placed
+  // by its (possibly much earlier) delivery time. Pending stay oldest-first
+  // for the packing queue.
   const pending = rows.filter((o) => o.status === "PENDING").sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   const delivered = rows
     .filter((o) => o.status === "DELIVERED")
@@ -307,7 +309,10 @@ export async function distributionOrders(scope: OfficeScope, f: DistributionFilt
       const aPaid = a.paymentStatus !== "UNPAID" ? 1 : 0;
       const bPaid = b.paymentStatus !== "UNPAID" ? 1 : 0;
       if (aPaid !== bPaid) return aPaid - bPaid;
-      return (b.deliveredAt?.getTime() ?? b.createdAt.getTime()) - (a.deliveredAt?.getTime() ?? a.createdAt.getTime());
+      const aKey = (aPaid ? (a.paidAt ?? a.deliveredAt ?? a.createdAt) : (a.deliveredAt ?? a.createdAt)).getTime();
+      const bKey = (bPaid ? (b.paidAt ?? b.deliveredAt ?? b.createdAt) : (b.deliveredAt ?? b.createdAt)).getTime();
+      if (bKey !== aKey) return bKey - aKey;
+      return b.number - a.number;
     });
   const cancelled = rows.filter((o) => o.status === "CANCELLED").sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   return [...pending, ...delivered, ...cancelled];
