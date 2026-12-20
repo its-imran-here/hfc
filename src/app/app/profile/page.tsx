@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react";
 import { ProfileForm } from "@/components/member/profile-form";
+import { InstallAppButton } from "@/components/ui/install-prompt";
 import { SignOutButton } from "@/components/shell/account";
 import { profileComplete, requireViewer } from "@/lib/session";
 import { listCompanies, listFloors, listOffices } from "@/server/offices";
@@ -45,6 +46,7 @@ export default async function ProfilePage() {
           image: viewer.image ?? null,
         }}
       />
+      <InstallAppButton />
       <div className="mt-10 flex items-center justify-between gap-3 border-t border-line pt-5">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{viewer.name ?? "Signed in"}</p>
