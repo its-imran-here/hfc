@@ -138,6 +138,7 @@ export async function updatePhone(actor: Viewer, memberId: string, phone: string
 }
 
 export type ProfileInput = {
+  name: string;
   employeeId: string;
   phone: string;
   officeId: string;
@@ -149,6 +150,8 @@ export type ProfileInput = {
 
 export async function updateOwnProfile(userId: string, input: ProfileInput) {
   const fields = {
+    // Members can correct their display name after sign-up (shown on orders).
+    name: input.name.trim().slice(0, 80),
     employeeId: input.employeeId.trim(),
     phone: input.phone.trim(),
     floor: input.floor.trim(),
