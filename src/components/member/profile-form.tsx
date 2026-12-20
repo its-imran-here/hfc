@@ -32,7 +32,7 @@ type Props = {
   floorsByOffice?: Record<string, string[]>;
   /** Admin-predefined companies of the selected building only. */
   companiesByOffice?: Record<string, string[]>;
-  initial: { employeeId: string; phone: string; officeId: string; floor: string; company: string; address: string; image: string | null };
+  initial: { name: string; employeeId: string; phone: string; officeId: string; floor: string; company: string; address: string; image: string | null };
   zoneName: string | null;
   /** First-time setup: after saving, continue to the main menu. */
   firstTime?: boolean;
@@ -111,6 +111,11 @@ export function ProfileForm({ offices, floorsByOffice, companiesByOffice, initia
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => uploadPhoto(e.target.files?.[0])} />
         </div>
         <p className="mt-1.5 text-[10px] leading-snug text-ink-muted">Optional — the catering team sees it next to your name, so delivery can recognise you.</p>
+      </div>
+      <div>
+        <label className="field-label" htmlFor="name">Your name</label>
+        <input id="name" className="input" required autoComplete="name" placeholder="e.g. Kamrul Hasan" value={v.name} onChange={set("name")} />
+        <p className="mt-1 text-[10px] leading-snug text-ink-muted">Shown on your orders so the delivery team can find you.</p>
       </div>
       <div>
         <label className="field-label" htmlFor="employeeId">Employee ID</label>

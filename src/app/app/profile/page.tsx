@@ -37,6 +37,7 @@ export default async function ProfilePage() {
         companiesByOffice={companiesByOffice}
         zoneName={viewer.zone?.name ?? null}
         initial={{
+          name: viewer.name ?? "",
           employeeId: viewer.employeeId ?? "",
           phone: viewer.phone ?? "",
           officeId: viewer.zoneId ?? "",
