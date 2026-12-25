@@ -260,7 +260,18 @@ export async function assertPortionCap(
   excludeOrderId?: string,
 ) {
   const out = await tx.stockOut.findFirst({ where: { date, option: { groupId: option.groupId } } });
-  if (out) throw new UserError("Sorry, that meal is out of stock.");
+  if (out) {
+    // Editing an existing order may KEEP (or reduce) its own quantity of a dish
+    // stocked out after ordering — the kitchen already counted those portions.
+    // Increasing beyond the order's own quantity stays blocked.
+    if (excludeOrderId) {
+      const ids = await groupOptionIds(tx, option.groupId);
+      const own = await tx.orderItem.findMany({ where: { orderId: excludeOrderId, optionId: { in: ids } }, select: { quantity: true } });
+      const ownQty = own.reduce((s, i) => s + i.quantity, 0);
+      if (quantity <= ownQty) return;
+    }
+    throw new UserError("Sorry, that meal is out of stock.");
+  }
   if (option.maxQuantity == null) return;
   const used = await orderedQtyForGroup(tx, option.groupId, date, excludeOrderId);
   const left = option.maxQuantity - used;

@@ -147,9 +147,9 @@ function DeliveryPill({ status }: { status: string }) {
     );
   if (status === "PENDING")
     return (
-      <span className={`${PILL} bg-[#FFF6E0] text-[#B97E0C] dark:bg-[#2A2108] dark:text-[#FFD54D]`}>
-        <Clock size={13} strokeWidth={2.6} />
-        Pending
+      <span className={`${PILL} bg-[#5B4CF5]/10 text-[#5B4CF5] dark:bg-[#5B4CF5]/20 dark:text-[#C8C2FF]`}>
+        <Check size={13} strokeWidth={3} />
+        Order received
       </span>
     );
   return <span className={`${PILL} bg-ink/[0.06] text-ink-muted dark:bg-white/10`}>{statusLabel(status)}</span>;
@@ -249,9 +249,6 @@ function SlotBox({
               <li key={it.id} className="rounded-[1.25rem] border border-line/70 p-2.5">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-[0.9rem] bg-[#E7E7E4] dark:bg-[#14141C]">
                   <DishPhoto src={it.imageUrl} alt="" sizes="(min-width:1024px) 280px, 45vw" />
-                  {!it.available ? (
-                    <span className="absolute right-2 top-2 rounded-full bg-[#E03131] px-2.5 py-1 text-[11px] font-bold text-white shadow">Sold Out</span>
-                  ) : null}
                 </div>
                 <p className="mt-2.5 line-clamp-2 text-[16px] font-bold leading-snug">{it.title}</p>
                 {/* What's served with the dish (ভাত + ভাজি + ভর্তা + ডাল …) — the
@@ -259,9 +256,12 @@ function SlotBox({
                 {it.description ? <p className="mt-1 text-[13px] leading-snug text-ink-muted">{it.description}</p> : null}
                 <div className="mt-0.5 flex items-center justify-between gap-2">
                   <p className="tnum text-[15px] font-extrabold text-[#5B4CF5]">{taka(it.price)}</p>
-                  <StockPill left={it.stockLeft} />
+                  {/* Stock shows only while ordering is open — Sold Out sits here
+                      on the price row (never repeated on the photo), and after
+                      cutoff all stock info hides: menu, price, greyed stepper. */}
+                  {s.open ? <StockPill left={it.stockLeft} /> : null}
                 </div>
-                <div className="mt-2">{!it.available ? <UnavailablePill /> : <Stepper qty={qty} disabled={!s.open} onQty={(q) => setQty(it.id, q)} label={it.title} />}</div>
+                <div className="mt-2">{s.open && !it.available ? <UnavailablePill /> : <Stepper qty={qty} disabled={!s.open} onQty={(q) => setQty(it.id, q)} label={it.title} />}</div>
               </li>
             );
           })}

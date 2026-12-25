@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowDownLeft, ReceiptText } from "lucide-react";
 import { deleteOrderAction } from "@/actions/admin-orders";
+import { EditOrderButton } from "@/components/member/order-editor";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { Chip, EmptyNote } from "@/components/ui/ui";
 import { useAct } from "@/components/ui/use-act";
@@ -90,8 +91,11 @@ export function ActivityList({ items, heading, staff = false }: { items: Activit
                 </p>
                 {it.note ? <p className="mt-1 text-xs italic text-ink-muted">{it.note}</p> : null}
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  <Chip tone={statusTone(it.status)}>{statusLabel(it.status)}</Chip>
+                  {/* Members read PENDING as "not accepted yet" and call to ask —
+                      for them it is "Order received" until it is Delivered. */}
+                  <Chip tone={statusTone(it.status)}>{!staff && it.status === "PENDING" ? "Order received" : statusLabel(it.status)}</Chip>
                   <Chip tone={statusTone(it.paymentStatus)}>{statusLabel(it.paymentStatus)}</Chip>
+                  {!staff && it.editable ? <EditOrderButton orderId={it.id} /> : null}
                   {staff ? (
                     <button
                       type="button"

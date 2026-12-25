@@ -113,7 +113,7 @@ export function FilterSearch({ param, label, value, placeholder, className, bare
       <label className={bare ? "sr-only" : "field-label"} htmlFor={`f-${param}`}>{label}</label>
       <div className="relative">
         {bare ? <Search className={cn("pointer-events-none absolute top-1/2 -translate-y-1/2 text-ink-muted", large ? "left-4 h-5 w-5" : "left-3 h-4 w-4")} /> : null}
-        <input id={`f-${param}`} className={bare ? (large ? "h-14 w-full rounded-full border border-line bg-rice pl-12 pr-4 text-base text-ink" : "h-11 w-full rounded-full border border-line bg-rice pl-10 pr-4 text-sm text-ink") : "input"} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} />
+        <input id={`f-${param}`} className={bare ? (large ? "h-14 w-full rounded-full border border-line bg-rice pl-12 pr-4 text-base text-ink placeholder:text-xs placeholder:tracking-[-0.01em]" : "h-11 w-full rounded-full border border-line bg-rice pl-10 pr-4 text-sm text-ink") : "input"} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} />
       </div>
     </div>
   );

@@ -79,7 +79,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                 ]}
               />
               <FilterSelect bare large param="floor" label="Floor" value={floor} options={[{ value: "all", label: "All floors" }, ...floors.map((f) => ({ value: f, label: floorLabel(f) }))]} />
-              <FilterSearch bare large param="q" label="Search" value={q} placeholder="Search by name, ID, office, floor or company…" className="w-full" />
+              <FilterSearch bare large param="q" label="Search" value={q} placeholder="Search by name, ID, office, Mobile No or company" className="w-full" />
               <BalancePills value={balance} counts={counts} />
             </div>
           </Suspense>

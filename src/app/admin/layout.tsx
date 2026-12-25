@@ -27,8 +27,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <AdminTopNav showTeam={viewer.isSuperAdmin} />
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <Link href="/app" aria-label="Home" title="Home" className="icon-btn">
-              <Home className="h-4 w-4" />
+            <Link href="/app" aria-label="Home" title="Home" className="icon-btn mr-1.5">
+              <Home className="h-5 w-5" strokeWidth={2.2} />
             </Link>
             <ThemeToggle />
             <form action={signOutAction}>
