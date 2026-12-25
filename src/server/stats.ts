@@ -300,9 +300,11 @@ export async function distributionOrders(scope: OfficeScope, f: DistributionFilt
   // on top; marking an order paid (Cash Paid / Wallet Charged) sinks it below
   // every unpaid one, and the paid section is ordered by payment time — the
   // order he just settled sits at the top of the settled section, not placed
-  // by its (possibly much earlier) delivery time. Pending stay oldest-first
-  // for the packing queue.
-  const pending = rows.filter((o) => o.status === "PENDING").sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  // by its (possibly much earlier) delivery time. Pending are newest-first
+  // (owner, 2026-12-25): the latest order tops the list, older ones sink.
+  const pending = rows
+    .filter((o) => o.status === "PENDING")
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.number - a.number);
   const delivered = rows
     .filter((o) => o.status === "DELIVERED")
     .sort((a, b) => {

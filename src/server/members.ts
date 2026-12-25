@@ -33,6 +33,7 @@ export function memberWhere(scope: OfficeScope, f: MemberFilters): Prisma.UserWh
         { employeeId: { contains: q, mode: "insensitive" } },
         { phone: { contains: q, mode: "insensitive" } },
         { company: { contains: q, mode: "insensitive" } },
+        { zone: { name: { contains: q, mode: "insensitive" } } },
       ],
     });
   }

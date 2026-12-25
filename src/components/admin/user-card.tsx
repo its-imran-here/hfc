@@ -129,10 +129,12 @@ function UserRowLink({ u }: { u: UserRow }) {
 }
 
 function BalancePill({ u }: { u: UserRow }) {
-  if (u.banned) return <span className="rounded-full bg-[#0B0B0F] px-3 py-1 text-xs font-semibold text-white">Blocked</span>;
-  if (u.balance < 0) return <span className="tnum rounded-full bg-[#FDE8E8] px-3 py-1 text-xs font-semibold text-[#E03131]">{signedTaka(u.balance)} due</span>;
-  if (u.balance > 0) return <span className="tnum rounded-full bg-[#E7F8C9] px-3 py-1 text-xs font-semibold text-[#3D6B12]">{signedTaka(u.balance)}</span>;
-  return <span className="tnum rounded-full bg-sand px-3 py-1 text-xs font-semibold text-ink-muted">৳0 Clear</span>;
+  // Signed amount only — no due/credit/clear words in the list (owner,
+  // 2026-12-25); the balance filter above already says which is which.
+  if (u.banned) return <span className="rounded-full bg-[#0B0B0F] px-3.5 py-1.5 text-[13px] font-semibold text-white">Blocked</span>;
+  if (u.balance < 0) return <span className="tnum rounded-full bg-[#FDE8E8] px-3.5 py-1.5 text-sm font-bold text-[#E03131]">{signedTaka(u.balance)}</span>;
+  if (u.balance > 0) return <span className="tnum rounded-full bg-[#E7F8C9] px-3.5 py-1.5 text-sm font-bold text-[#3D6B12]">{signedTaka(u.balance)}</span>;
+  return <span className="tnum rounded-full bg-sand px-3.5 py-1.5 text-sm font-bold text-ink-muted">৳0</span>;
 }
 
 function AddMoney({ rows, onClose }: { rows: UserRow[]; onClose: () => void }) {

@@ -97,8 +97,8 @@ export function MenuStudio({
         </header>
         {/* The selected day's date sits right under the title, per the design reference. */}
         {weekDates[day] ? (
-          <p className="mt-3 flex items-center gap-2.5 text-[26px] font-extrabold tracking-tight text-[#5B4CF5]">
-            <CalendarDays className="h-7 w-7 shrink-0" />
+          <p className="mt-2 flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-[#5B4CF5]">
+            <CalendarDays className="h-5 w-5 shrink-0" />
             {fmtDayMonth(weekDates[day])}
           </p>
         ) : null}

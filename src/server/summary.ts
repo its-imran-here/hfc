@@ -1,5 +1,6 @@
 import type { LedgerType, OrderStatus, PaymentStatus, Slot } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { slotState } from "@/server/orders";
 
 export type OrderLine = { title: string; slot: Slot; quantity: number; unitPrice: number; subtotal: number };
 
@@ -22,6 +23,8 @@ export type ActivityItem =
       note: string | null;
       placedBy: string | null;
       deliveredAt: string | null;
+      /** Member may still edit this order (pending + slot open before cutoff). */
+      editable: boolean;
     }
   | {
       kind: "ledger";
@@ -71,7 +74,11 @@ export async function getMemberSummary(userId: string): Promise<MemberSummary> {
     prisma.order.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
-      include: { office: { select: { name: true } }, placedBy: { select: { name: true } }, items: true },
+      include: {
+        office: { select: { id: true, name: true, lunchCutoff: true, dinnerCutoff: true, offerDinner: true, active: true } },
+        placedBy: { select: { name: true } },
+        items: true,
+      },
     }),
     prisma.ledgerEntry.findMany({
       where: { userId, type: { not: "ORDER_BILL" } },
@@ -86,9 +93,23 @@ export async function getMemberSummary(userId: string): Promise<MemberSummary> {
   const totalDeposit = ledger.filter((l) => DEPOSIT_TYPES.includes(l.type)).reduce((s, l) => s + l.amount, 0) + adjustments.filter((l) => l.amount > 0).reduce((s, l) => s + l.amount, 0);
   const mealsOrdered = live.reduce((s, o) => s + o.items.reduce((q, i) => q + i.quantity, 0), 0);
 
+  // Day-offs for pending orders, so the Edit button only shows while the
+  // member can really still change the order (pending + slot open).
+  const pending = orders.filter((o) => o.status === "PENDING");
+  const dayOffs = pending.length
+    ? await prisma.dayOff.findMany({
+        where: { OR: pending.map((o) => ({ officeId: o.officeId, date: o.mealDate })) },
+        select: { officeId: true, date: true },
+      })
+    : [];
+  const dayOffKeys = new Set(dayOffs.map((d) => `${d.officeId}:${d.date}`));
+
   const activity: ActivityItem[] = [
     ...orders.map((o): ActivityItem => {
       const lines: OrderLine[] = o.items.map((i) => ({ title: i.title, slot: i.slot, quantity: i.quantity, unitPrice: i.unitPrice, subtotal: i.subtotal }));
+      const slot = o.items[0]?.slot;
+      const editable =
+        o.status === "PENDING" && !!slot && slotState(o.office, o.mealDate, slot, dayOffKeys.has(`${o.officeId}:${o.mealDate}`)).open;
       return {
         kind: "order",
         id: o.id,
@@ -105,6 +126,7 @@ export async function getMemberSummary(userId: string): Promise<MemberSummary> {
         note: o.note,
         placedBy: o.placedBy?.name ?? null,
         deliveredAt: o.deliveredAt?.toISOString() ?? null,
+        editable,
       };
     }),
     ...ledger.map(

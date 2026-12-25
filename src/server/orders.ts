@@ -4,7 +4,7 @@ import { UserError } from "@/lib/action";
 import { config } from "@/lib/config";
 import { addDays, cutoffPassed, isDateStr, todayStr } from "@/lib/time";
 import { canManageOffice, profileComplete, type Viewer } from "@/lib/session";
-import { assertPortionCap, lockGroupStock } from "@/server/menu";
+import { assertPortionCap, lockGroupStock, optionsForDate } from "@/server/menu";
 import { applyLedger } from "@/server/wallet";
 import { writeAudit } from "@/server/audit";
 
@@ -307,15 +307,24 @@ export async function editOrder(actor: Viewer, orderId: string, input: { items: 
   if (order.paymentStatus !== "UNPAID") throw new UserError("This order is already paid — delete and re-create it to change it.");
   const items = await loadItems(input.items, order.mealDate);
   if (items.some((i) => i.option.officeId !== order.officeId)) throw new UserError("All meals in one order must be from the same office.");
+  return replaceOrderItems(actor, order, items);
+}
+
+/** Shared edit transaction: stock re-validation, item replacement, bill delta. */
+async function replaceOrderItems(
+  actor: Viewer,
+  order: { id: string; userId: string; amount: number; mealDate: string; billedAt: Date | null },
+  items: LoadedItem[],
+) {
   const newAmount = items.reduce((s, i) => s + i.subtotal, 0);
   return prisma.$transaction(
     async (tx) => {
       for (const it of items) await lockGroupStock(tx, it.option.groupId, order.mealDate);
-      for (const it of items) await assertPortionCap(tx, it.option, order.mealDate, it.quantity, orderId);
-      await tx.orderItem.deleteMany({ where: { orderId } });
+      for (const it of items) await assertPortionCap(tx, it.option, order.mealDate, it.quantity, order.id);
+      await tx.orderItem.deleteMany({ where: { orderId: order.id } });
       await tx.orderItem.createMany({
         data: items.map((i) => ({
-          orderId,
+          orderId: order.id,
           optionId: i.option.id,
           slot: i.option.slot,
           title: i.option.title,
@@ -324,15 +333,90 @@ export async function editOrder(actor: Viewer, orderId: string, input: { items: 
           subtotal: i.subtotal,
         })),
       });
-      await tx.order.update({ where: { id: orderId }, data: { amount: newAmount } });
+      await tx.order.update({ where: { id: order.id }, data: { amount: newAmount } });
       const delta = newAmount - order.amount;
       if (delta !== 0 && order.billedAt) {
         await applyLedger(tx, { userId: order.userId, type: "ORDER_BILL", amount: -delta, note: "Order edited", createdById: actor.id });
       }
-      return tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true } });
+      return tx.order.findUniqueOrThrow({ where: { id: order.id }, include: { items: true } });
     },
     { isolationLevel: "Serializable" },
   );
+}
+
+/**
+ * Member edits their OWN pending order from My Orders (owner request
+ * 2026-12-25): change quantities or add dishes from the same slot's menu,
+ * same order ID, only while the slot is still open (before cutoff, catering
+ * on) and stock allows. Pending orders are unbilled, so no money moves.
+ */
+export async function editOwnOrder(viewer: Viewer, orderId: string, input: { items: OrderItemInput[] }) {
+  const { order } = await loadOrderFor(viewer, orderId, "owner-or-staff");
+  if (order.userId !== viewer.id) throw new UserError("You can't change that order.");
+  if (order.status !== "PENDING") throw new UserError("Only an order that is still pending can be edited.");
+  const slot = order.items[0]?.slot;
+  if (!slot) throw new UserError("That order has no meals to edit.");
+  const state = slotState(order.office, order.mealDate, slot, await isDayOff(order.officeId, order.mealDate));
+  if (!state.open) throw new UserError(state.reason ?? "Ordering is closed for that meal.");
+  const items = await loadItems(input.items, order.mealDate);
+  if (items.some((i) => i.option.officeId !== order.officeId)) throw new UserError("All meals in one order must be from the same office.");
+  if (items.some((i) => i.option.slot !== slot)) throw new UserError("You can only add meals from the same slot to this order.");
+  return replaceOrderItems(viewer, order, items);
+}
+
+export type OrderEditorDish = {
+  optionId: string;
+  title: string;
+  description: string | null;
+  price: number;
+  imageUrl: string | null;
+  /** Portions this member may still take, including their current quantity. Null = unlimited. */
+  maxQty: number | null;
+  stockedOut: boolean;
+  qty: number;
+};
+
+export type OrderEditorData = {
+  orderId: string;
+  number: number;
+  slot: Slot;
+  mealDate: string;
+  dishes: OrderEditorDish[];
+};
+
+/** Menu + current quantities for the member's My Orders edit sheet. */
+export async function getOrderEditor(viewer: Viewer, orderId: string): Promise<OrderEditorData> {
+  const { order } = await loadOrderFor(viewer, orderId, "owner-or-staff");
+  if (order.userId !== viewer.id) throw new UserError("You can't change that order.");
+  if (order.status !== "PENDING") throw new UserError("Only an order that is still pending can be edited.");
+  const slot = order.items[0]?.slot;
+  if (!slot) throw new UserError("That order has no meals to edit.");
+  const state = slotState(order.office, order.mealDate, slot, await isDayOff(order.officeId, order.mealDate));
+  if (!state.open) throw new UserError(state.reason ?? "Ordering is closed for that meal.");
+  const ownQty = new Map<string, number>();
+  for (const i of order.items) if (i.optionId) ownQty.set(i.optionId, (ownQty.get(i.optionId) ?? 0) + i.quantity);
+  const options = (await optionsForDate(order.officeId, order.mealDate, { includeStockedOut: true })).filter((o) => o.slot === slot);
+  return {
+    orderId: order.id,
+    number: order.number,
+    slot,
+    mealDate: order.mealDate,
+    dishes: options.map((o) => {
+      const qty = ownQty.get(o.id) ?? 0;
+      return {
+        optionId: o.id,
+        title: o.title,
+        description: o.description,
+        price: o.price,
+        imageUrl: o.imageUrl,
+        // remaining counts this order's own portions; add them back so the
+        // stepper cap is "how many of this dish can I end up with".
+        maxQty: o.remaining === null ? null : o.remaining + qty,
+        stockedOut: o.stockedOut,
+        qty,
+      };
+    }),
+  };
 }
 
 /**
