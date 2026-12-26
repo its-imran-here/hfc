@@ -40,8 +40,15 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const mine = await prisma.order.findMany({
     where: { userId: viewer.id, mealDate: date, status: { not: "CANCELLED" } },
     orderBy: { createdAt: "desc" },
-    include: { items: { include: { option: { select: { imageUrl: true } } } } },
+    include: {
+      items: { include: { option: { select: { imageUrl: true } } } },
+      office: { select: { id: true, lunchCutoff: true, dinnerCutoff: true, offerDinner: true, active: true } },
+    },
   });
+  const mineDayOffs = mine.length
+    ? await prisma.dayOff.findMany({ where: { date, officeId: { in: [...new Set(mine.map((o) => o.officeId))] } }, select: { officeId: true } })
+    : [];
+  const mineDayOffIds = new Set(mineDayOffs.map((d) => d.officeId));
 
   const slots: FoodSlot[] = (["LUNCH", "DINNER"] as const)
     .filter((s) => s === "LUNCH" || zone?.offerDinner)
@@ -71,6 +78,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     amount: o.amount,
     status: o.status,
     paymentStatus: o.paymentStatus,
+    editable:
+      o.status === "PENDING" &&
+      slotState(o.office, date, o.items[0]?.slot ?? "LUNCH", mineDayOffIds.has(o.officeId)).open,
   }));
 
   return (

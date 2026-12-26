@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { cancelOrderAction, placeOrderAction } from "@/actions/member";
+import { EditOrderButton } from "@/components/member/order-editor";
 import { useAct } from "@/components/ui/use-act";
 import { cn } from "@/lib/cn";
 import { orderNumberLabel, statusLabel } from "@/lib/labels";
@@ -48,6 +49,8 @@ export type ExistingOrder = {
   amount: number;
   status: string;
   paymentStatus: string;
+  /** Pending and still before cutoff: Edit/Cancel buttons show. */
+  editable: boolean;
 };
 
 export type FoodSlot = {
@@ -369,16 +372,20 @@ export function OrderFood({
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     <DeliveryPill status={o.status} />
                     <PaymentPill status={o.paymentStatus} />
-                    {o.status === "PENDING" ? (
+                  </div>
+                  {o.editable ? (
+                    <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-line pt-3.5">
+                      <EditOrderButton orderId={o.id} variant="block" />
                       <button
-                        className="ml-auto text-xs font-semibold text-[#E03131] disabled:opacity-50"
+                        type="button"
+                        className="rounded-2xl bg-[#FDECEC] py-3.5 text-[16px] font-bold text-[#E03131] transition hover:bg-[#FBDCDC] disabled:opacity-50 dark:bg-[#2A1414] dark:text-[#FF8787]"
                         disabled={pending}
                         onClick={() => act(() => cancelOrderAction(o.id), { success: "Order cancelled" })}
                       >
-                        Cancel order
+                        Cancel Order
                       </button>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>
