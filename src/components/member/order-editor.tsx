@@ -16,7 +16,7 @@ import type { OrderEditorData } from "@/server/orders";
  * Edit a pending order from My Orders (before cutoff): change quantities or
  * add dishes from the same slot's menu, keeping the same order ID.
  */
-export function EditOrderButton({ orderId }: { orderId: string }) {
+export function EditOrderButton({ orderId, variant = "pill" }: { orderId: string; variant?: "pill" | "block" }) {
   const { act, pending } = useAct();
   const [data, setData] = useState<OrderEditorData | null>(null);
   const [qty, setQty] = useState<Record<string, number>>({});
@@ -50,15 +50,27 @@ export function EditOrderButton({ orderId }: { orderId: string }) {
 
   return (
     <>
-      <button
-        type="button"
-        disabled={loading}
-        onClick={open}
-        className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#5B4CF5]/10 px-3.5 py-1.5 text-xs font-bold text-[#5B4CF5] transition hover:bg-[#5B4CF5]/20 disabled:opacity-50"
-      >
-        <Pencil className="h-3.5 w-3.5" />
-        {loading ? "Opening…" : "Edit order"}
-      </button>
+      {variant === "block" ? (
+        <button
+          type="button"
+          disabled={loading}
+          onClick={open}
+          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#E9E5FF] py-3.5 text-[16px] font-bold text-[#5B4CF5] transition hover:bg-[#DDD5FF] disabled:opacity-50 dark:bg-[#5B4CF5]/20 dark:text-[#C8C2FF]"
+        >
+          <Pencil className="h-4.5 w-4.5" />
+          {loading ? "Opening…" : "Edit Order"}
+        </button>
+      ) : (
+        <button
+          type="button"
+          disabled={loading}
+          onClick={open}
+          className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#5B4CF5]/10 px-3.5 py-1.5 text-xs font-bold text-[#5B4CF5] transition hover:bg-[#5B4CF5]/20 disabled:opacity-50"
+        >
+          <Pencil className="h-3.5 w-3.5" />
+          {loading ? "Opening…" : "Edit order"}
+        </button>
+      )}
       <Modal
         open={data !== null}
         onClose={() => setData(null)}

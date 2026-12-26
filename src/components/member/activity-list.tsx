@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDownLeft, ReceiptText } from "lucide-react";
+import { ArrowDownLeft } from "lucide-react";
 import { deleteOrderAction } from "@/actions/admin-orders";
 import { EditOrderButton } from "@/components/member/order-editor";
 import { ConfirmDialog } from "@/components/ui/modal";
@@ -57,17 +57,11 @@ export function ActivityList({ items, heading, staff = false }: { items: Activit
           {shown.map((it) =>
             it.kind === "order" ? (
               <li key={it.id} className="surface-card rounded-2xl px-4 py-4">
-                <div className="flex items-start gap-3">
-                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#D4FF3A]/15 text-[#84CC16] dark:text-[#D4FF3A]">
-                    <ReceiptText className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className="min-w-0 text-[15px] font-bold leading-snug">{it.title}</p>
-                      <p className="tnum shrink-0 text-lg font-extrabold">{taka(it.amount)}</p>
-                    </div>
-                    <p className="mt-0.5 text-xs font-medium text-ink-muted">Order {orderNumberLabel(it.number)}</p>
-                  </div>
+                {/* Header is just the order ID + total (owner, 2026-12-26) —
+                    dish names live in the item lines below, not repeated here. */}
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-[16px] font-extrabold">Order {orderNumberLabel(it.number)}</p>
+                  <p className="tnum shrink-0 text-xl font-extrabold">{taka(it.amount)}</p>
                 </div>
                 {/* One order = one slot, so items carry no Lunch/Dinner tag of
                     their own; the slot sits in the meta line below instead. */}
