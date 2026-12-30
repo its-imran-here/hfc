@@ -274,6 +274,66 @@ function SlotBox({
   );
 }
 
+/** Today's Orders cards. Rendered under the menu on mobile and in the right
+ * column under "Your order" on desktop (owner, 2026-12-30). */
+function ExistingOrders({
+  existing,
+  heading,
+  pending,
+  onCancel,
+  className,
+}: {
+  existing: ExistingOrder[];
+  heading: string;
+  pending: boolean;
+  onCancel: (id: string) => void;
+  className?: string;
+}) {
+  if (!existing.length) return null;
+  return (
+    <section className={className}>
+      <div className="mb-3 flex items-center gap-2 px-0.5">
+        <h2 className="text-lg font-extrabold tracking-tight">{heading}</h2>
+        <Link href="/app/orders" className="ml-auto inline-flex items-center gap-1 text-sm font-bold text-[#5B4CF5]">
+          View All
+          <ArrowRight size={15} />
+        </Link>
+      </div>
+      <div className="rounded-[1.6rem] border border-line bg-rice shadow-[var(--hfc-card-shadow)]">
+        {existing.map((o, idx) => (
+          <div key={o.id} className={cn("px-4 py-4 sm:px-5", idx > 0 && "border-t border-line")}>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-[16px] font-extrabold">Order {orderNumberLabel(o.number)}</p>
+              <p className="tnum text-xl font-extrabold">{taka(o.amount)}</p>
+            </div>
+            <p className="mt-1 text-sm text-ink-muted">
+              {statusLabel(o.slot)} · Order Placed at {fmtTime(o.placedAt)}
+            </p>
+            <p className="mt-1 text-[15px]">{o.itemsText}</p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              <DeliveryPill status={o.status} />
+              <PaymentPill status={o.paymentStatus} />
+            </div>
+            {o.editable ? (
+              <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-line pt-3.5">
+                <EditOrderButton orderId={o.id} variant="block" />
+                <button
+                  type="button"
+                  className="rounded-2xl bg-[#FDECEC] py-3.5 text-[16px] font-bold text-[#E03131] transition hover:bg-[#FBDCDC] disabled:opacity-50 dark:bg-[#2A1414] dark:text-[#FF8787]"
+                  disabled={pending}
+                  onClick={() => onCancel(o.id)}
+                >
+                  Cancel Order
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function OrderFood({
   dayName,
   fullDate,
@@ -349,52 +409,20 @@ export function OrderFood({
           </div>
         )}
 
-        {existing.length > 0 ? (
-          <section className="mt-8">
-            <div className="mb-3 flex items-center gap-2 px-0.5">
-              <h2 className="text-lg font-extrabold tracking-tight">{isToday ? "Today's Orders" : `${dayName}'s Orders`}</h2>
-              <Link href="/app/orders" className="ml-auto inline-flex items-center gap-1 text-sm font-bold text-[#5B4CF5]">
-                View All
-                <ArrowRight size={15} />
-              </Link>
-            </div>
-            <div className="rounded-[1.6rem] border border-line bg-rice shadow-[var(--hfc-card-shadow)]">
-              {existing.map((o, idx) => (
-                <div key={o.id} className={cn("px-4 py-4 sm:px-5", idx > 0 && "border-t border-line")}>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-[16px] font-extrabold">Order {orderNumberLabel(o.number)}</p>
-                    <p className="tnum text-xl font-extrabold">{taka(o.amount)}</p>
-                  </div>
-                  <p className="mt-1 text-sm text-ink-muted">
-                    {statusLabel(o.slot)} · Order Placed at {fmtTime(o.placedAt)}
-                  </p>
-                  <p className="mt-1 text-[15px]">{o.itemsText}</p>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                    <DeliveryPill status={o.status} />
-                    <PaymentPill status={o.paymentStatus} />
-                  </div>
-                  {o.editable ? (
-                    <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-line pt-3.5">
-                      <EditOrderButton orderId={o.id} variant="block" />
-                      <button
-                        type="button"
-                        className="rounded-2xl bg-[#FDECEC] py-3.5 text-[16px] font-bold text-[#E03131] transition hover:bg-[#FBDCDC] disabled:opacity-50 dark:bg-[#2A1414] dark:text-[#FF8787]"
-                        disabled={pending}
-                        onClick={() => act(() => cancelOrderAction(o.id), { success: "Order cancelled" })}
-                      >
-                        Cancel Order
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
+        {/* Mobile: under the menu. Desktop: right column (below), except on
+            catering-off days when there is no right column. */}
+        <ExistingOrders
+          existing={existing}
+          heading={isToday ? "Today's Orders" : `${dayName}'s Orders`}
+          pending={pending}
+          onCancel={(id) => act(() => cancelOrderAction(id), { success: "Order cancelled" })}
+          className={cateringOff ? "mt-8" : "mt-8 lg:hidden"}
+        />
       </div>
 
       {cateringOff ? null : (
-      <aside className="hidden rounded-[1.6rem] border border-line bg-rice p-5 shadow-[var(--hfc-card-shadow)] lg:sticky lg:top-8 lg:block">
+      <div className="hidden lg:sticky lg:top-8 lg:block lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:pb-2">
+      <aside className="rounded-[1.6rem] border border-line bg-rice p-5 shadow-[var(--hfc-card-shadow)]">
         <h2 className="text-lg font-semibold">Your order</h2>
         {lines.length ? (
           <ul className="mt-4 space-y-3">
@@ -439,6 +467,14 @@ export function OrderFood({
           Place order{lines.length ? ` · ${taka(total)}` : ""}
         </button>
       </aside>
+      <ExistingOrders
+        existing={existing}
+        heading={isToday ? "Today's Orders" : `${dayName}'s Orders`}
+        pending={pending}
+        onCancel={(id) => act(() => cancelOrderAction(id), { success: "Order cancelled" })}
+        className="mt-6"
+      />
+      </div>
       )}
 
       {lines.length ? (
