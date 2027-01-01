@@ -140,6 +140,16 @@ export function hhmmToMinutes(v: string): number {
   return h * 60 + m;
 }
 
+/** "20:30" (+ optional delay minutes) → "8:30 PM" */
+export function fmtHHmm12(hhmm: string, addMinutes = 0): string {
+  const total = (hhmmToMinutes(hhmm) + addMinutes) % (24 * 60);
+  const h24 = Math.floor(total / 60);
+  const m = total % 60;
+  const suffix = h24 >= 12 ? "PM" : "AM";
+  const h = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h}:${pad(m)} ${suffix}`;
+}
+
 /** Has the ordering cutoff for this slot/date already passed? Past dates are always closed. */
 export function cutoffPassed(mealDate: string, cutoffHHmm: string, now: Date = new Date()): boolean {
   const today = todayStr(now);

@@ -3,7 +3,7 @@ import { OrderFood, type FoodSlot } from "@/components/member/slot-menu";
 import { config } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { profileComplete, requireViewer } from "@/lib/session";
-import { WEEKDAYS_LONG, addDays, fmtFullDate, hhmmToMinutes, isDateStr, minutesNow, todayStr, weekdayOf } from "@/lib/time";
+import { WEEKDAYS_LONG, addDays, fmtFullDate, fmtHHmm12, hhmmToMinutes, isDateStr, minutesNow, todayStr, weekdayOf } from "@/lib/time";
 import { optionsForDate } from "@/server/menu";
 import { slotState } from "@/server/orders";
 
@@ -42,13 +42,20 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     orderBy: { createdAt: "desc" },
     include: {
       items: { include: { option: { select: { imageUrl: true } } } },
-      office: { select: { id: true, lunchCutoff: true, dinnerCutoff: true, offerDinner: true, active: true } },
+      office: { select: { id: true, lunchCutoff: true, dinnerCutoff: true, offerDinner: true, active: true, lunchDelivery: true, dinnerDelivery: true } },
     },
   });
   const mineDayOffs = mine.length
     ? await prisma.dayOff.findMany({ where: { date, officeId: { in: [...new Set(mine.map((o) => o.officeId))] } }, select: { officeId: true } })
     : [];
   const mineDayOffIds = new Set(mineDayOffs.map((d) => d.officeId));
+  // Today's delivery delays for the offices these orders belong to, so the
+  // Estimated Delivery banner can turn orange when delivery runs late.
+  const mineDelays = mine.length
+    ? await prisma.deliveryDelay.findMany({ where: { date, officeId: { in: [...new Set(mine.map((o) => o.officeId))] } } })
+    : [];
+  const delayOf = (officeId: string, slot: string) =>
+    mineDelays.find((d) => d.officeId === officeId && d.slot === slot)?.delayMinutes ?? 0;
 
   const slots: FoodSlot[] = (["LUNCH", "DINNER"] as const)
     .filter((s) => s === "LUNCH" || zone?.offerDinner)
@@ -81,6 +88,17 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     editable:
       o.status === "PENDING" &&
       slotState(o.office, date, o.items[0]?.slot ?? "LUNCH", mineDayOffIds.has(o.officeId)).open,
+    // Estimated Delivery banner (pending orders): regular location time,
+    // pushed later + orange when admin marked today's delivery late.
+    estimatedDelivery:
+      o.status === "PENDING"
+        ? (() => {
+            const slot = o.items[0]?.slot ?? "LUNCH";
+            const delay = delayOf(o.officeId, slot);
+            const base = slot === "LUNCH" ? o.office.lunchDelivery : o.office.dinnerDelivery;
+            return { label: fmtHHmm12(base, delay), delayed: delay > 0 };
+          })()
+        : null,
   }));
 
   return (

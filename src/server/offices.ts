@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { UserError } from "@/lib/action";
-import { isValidHHmm } from "@/lib/time";
+import { isValidHHmm, todayStr } from "@/lib/time";
 
 export type OfficeScope = string[] | null; // null = all offices
 
@@ -20,6 +20,7 @@ export async function listOfficesWithManagers() {
       managers: { include: { user: { select: { id: true, name: true, email: true, role: true, employeeId: true } } } },
       floors: { orderBy: { name: "asc" } },
       companies: { orderBy: { name: "asc" } },
+      deliveryDelays: { where: { date: todayStr() } },
     },
   });
 }
@@ -159,6 +160,34 @@ export async function setCutoffs(officeIds: string[], lunch: string, dinner: str
   const lunchCutoff = cleanTime(lunch, "Lunch cutoff");
   const dinnerCutoff = cleanTime(dinner, "Dinner cutoff");
   await prisma.office.updateMany({ where: { id: { in: officeIds } }, data: { lunchCutoff, dinnerCutoff } });
+}
+
+/** Regular delivery schedule for one location (members' Estimated Delivery). */
+export async function setDeliverySchedule(officeId: string, lunch: string, dinner: string) {
+  const lunchDelivery = cleanTime(lunch, "Lunch delivery");
+  const dinnerDelivery = cleanTime(dinner, "Dinner delivery");
+  await prisma.office.update({ where: { id: officeId }, data: { lunchDelivery, dinnerDelivery } });
+}
+
+/**
+ * Today's delivery is late for one office+slot: push today's estimated
+ * delivery by delayMinutes. 0 clears the delay (back on schedule).
+ * Regular schedule is never touched.
+ */
+export async function setDeliveryDelay(officeId: string, slot: "LUNCH" | "DINNER", delayMinutes: number) {
+  if (!Number.isInteger(delayMinutes) || delayMinutes < 0 || delayMinutes > 240) {
+    throw new UserError("Delay must be between 0 and 240 minutes.");
+  }
+  const date = todayStr();
+  if (delayMinutes === 0) {
+    await prisma.deliveryDelay.deleteMany({ where: { officeId, date, slot } });
+    return;
+  }
+  await prisma.deliveryDelay.upsert({
+    where: { officeId_date_slot: { officeId, date, slot } },
+    create: { officeId, date, slot, delayMinutes },
+    update: { delayMinutes },
+  });
 }
 
 export async function setOfferDinner(officeIds: string[], offerDinner: boolean) {

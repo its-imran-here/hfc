@@ -16,6 +16,7 @@ import {
   Moon,
   Plus,
   Sun,
+  Trash2,
   TriangleAlert,
   UtensilsCrossed,
   Wallet,
@@ -51,6 +52,8 @@ export type ExistingOrder = {
   paymentStatus: string;
   /** Pending and still before cutoff: Edit/Cancel buttons show. */
   editable: boolean;
+  /** Estimated Delivery banner for pending orders; delayed = orange + apology. */
+  estimatedDelivery: { label: string; delayed: boolean } | null;
 };
 
 export type FoodSlot = {
@@ -302,12 +305,25 @@ function ExistingOrders({
       <div className="rounded-[1.6rem] border border-line bg-rice shadow-[var(--hfc-card-shadow)]">
         {existing.map((o, idx) => (
           <div key={o.id} className={cn("px-4 py-4 sm:px-5", idx > 0 && "border-t border-line")}>
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="text-[16px] font-extrabold">Order {orderNumberLabel(o.number)}</p>
-              <p className="tnum text-xl font-extrabold">{taka(o.amount)}</p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="flex min-w-0 items-center gap-2">
+                <span
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-extrabold",
+                    o.slot === "DINNER"
+                      ? "bg-[#EFEBFF] text-[#5B4CF5] dark:bg-[#1c1a2e] dark:text-[#B7AEFF]"
+                      : "bg-[#E4F5E4] text-[#1E7A34] dark:bg-[#12261A] dark:text-[#69DB7C]",
+                  )}
+                >
+                  {o.slot === "DINNER" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+                  {statusLabel(o.slot)}
+                </span>
+                <span className="truncate text-[16px] font-extrabold">Order {orderNumberLabel(o.number)}</span>
+              </p>
+              <p className="tnum shrink-0 text-xl font-extrabold">{taka(o.amount)}</p>
             </div>
-            <p className="mt-1 text-sm text-ink-muted">
-              {statusLabel(o.slot)} · Order Placed at {fmtTime(o.placedAt)}
+            <p className="mt-1.5 flex items-center gap-1.5 text-sm text-ink-muted">
+              <Clock className="h-4 w-4" /> Order Placed at {fmtTime(o.placedAt)}
             </p>
             <p className="mt-1 text-[15px]">{o.itemsText}</p>
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -319,12 +335,32 @@ function ExistingOrders({
                 <EditOrderButton orderId={o.id} variant="block" />
                 <button
                   type="button"
-                  className="rounded-2xl bg-[#FDECEC] py-3.5 text-[16px] font-bold text-[#E03131] transition hover:bg-[#FBDCDC] disabled:opacity-50 dark:bg-[#2A1414] dark:text-[#FF8787]"
+                  className="flex items-center justify-center gap-1.5 rounded-2xl bg-[#FDECEC] py-3.5 text-[16px] font-bold text-[#E03131] transition hover:bg-[#FBDCDC] disabled:opacity-50 dark:bg-[#2A1414] dark:text-[#FF8787]"
                   disabled={pending}
                   onClick={() => onCancel(o.id)}
                 >
-                  Cancel Order
+                  <Trash2 className="h-[18px] w-[18px]" /> Cancel Order
                 </button>
+              </div>
+            ) : null}
+            {o.estimatedDelivery ? (
+              <div
+                className={cn(
+                  "mt-3 rounded-2xl px-3.5 py-2.5",
+                  o.estimatedDelivery.delayed ? "bg-[#FFF1E0] dark:bg-[#2A1D0E]" : "bg-[#E4F5E4] dark:bg-[#12261A]",
+                )}
+              >
+                <p
+                  className={cn(
+                    "flex items-center gap-1.5 text-[15px] font-extrabold",
+                    o.estimatedDelivery.delayed ? "text-[#D9480F] dark:text-[#FFA94D]" : "text-[#1E7A34] dark:text-[#69DB7C]",
+                  )}
+                >
+                  <Clock className="h-[18px] w-[18px]" /> Estimated Delivery: {o.estimatedDelivery.label}
+                </p>
+                {o.estimatedDelivery.delayed ? (
+                  <p className="mt-0.5 text-[13px] text-ink-muted">We apologize for the delay. Thank you for your patience.</p>
+                ) : null}
               </div>
             ) : null}
           </div>
