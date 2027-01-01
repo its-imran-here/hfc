@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MoreVertical, Pencil, Plus, Trash2, UserPlus } from "lucide-react";
+import { CalendarClock, Clock, Moon, MoreVertical, Pencil, Plus, Sun, Trash2, UserPlus } from "lucide-react";
 import {
   addCompanyAction,
   addFloorAction,
@@ -12,7 +12,9 @@ import {
   deleteOfficeAction,
   managerCandidatesAction,
   removeManagerAction,
+  saveDeliveryScheduleAction,
   saveLunchCutoffAction,
+  updateDeliveryDelayAction,
   setOfficeActiveAction,
   updateOfficeAction,
 } from "@/actions/admin-team";
@@ -20,6 +22,7 @@ import { ConfirmDialog, Modal } from "@/components/ui/modal";
 import { useAct } from "@/components/ui/use-act";
 import { Chip } from "@/components/ui/ui";
 import { cn } from "@/lib/cn";
+import { fmtHHmm12 } from "@/lib/time";
 
 export function NewLocationForm() {
   const { act, pending } = useAct();
@@ -64,7 +67,132 @@ export function NewLocationForm() {
 type Manager = { userId: string; name: string; email: string | null; role: string };
 export type FloorRow = { id: string; name: string };
 export type CompanyRow = { id: string; name: string };
-export type LocationRow = { id: string; name: string; address: string | null; active: boolean; lunchCutoff: string; managers: Manager[]; floors: FloorRow[]; companies: CompanyRow[] };
+export type LocationRow = {
+  id: string;
+  name: string;
+  address: string | null;
+  active: boolean;
+  lunchCutoff: string;
+  lunchDelivery: string;
+  dinnerDelivery: string;
+  /** Today's delay in minutes per slot (0 = on schedule). */
+  lunchDelay: number;
+  dinnerDelay: number;
+  managers: Manager[];
+  floors: FloorRow[];
+  companies: CompanyRow[];
+};
+
+/** Regular delivery times for this location — members see these as
+ * Estimated Delivery on their order card (Rashid mockup, Oct 2026). */
+function DeliverySchedule({ office }: { office: LocationRow }) {
+  const { act, pending } = useAct();
+  const [lunch, setLunch] = useState(office.lunchDelivery);
+  const [dinner, setDinner] = useState(office.dinnerDelivery);
+  const dirty = lunch !== office.lunchDelivery || dinner !== office.dinnerDelivery;
+  return (
+    <form
+      className="mt-3 rounded-2xl bg-[#EFEBFF] p-3.5 dark:bg-[#1c1a2e]"
+      onSubmit={(e) => {
+        e.preventDefault();
+        act(() => saveDeliveryScheduleAction(office.id, lunch, dinner), { success: "Delivery schedule saved" });
+      }}
+    >
+      <p className="flex items-center gap-2 text-[15px] font-extrabold text-[#3B2FBF] dark:text-[#B7AEFF]">
+        <CalendarClock className="h-5 w-5" /> Delivery Schedule
+      </p>
+      <p className="mt-0.5 text-xs text-ink-muted">Set regular delivery time for this location</p>
+      <div className="mt-3 space-y-2">
+        <div className="flex items-center gap-2">
+          <Sun className="h-5 w-5 shrink-0 text-[#F08C00]" />
+          <label className="flex-1 text-sm font-bold" htmlFor={`dl-${office.id}`}>Lunch Delivery</label>
+          <input id={`dl-${office.id}`} type="time" className="input w-32" value={lunch} onChange={(e) => setLunch(e.target.value)} />
+        </div>
+        <div className="flex items-center gap-2">
+          <Moon className="h-5 w-5 shrink-0 text-[#5B4CF5]" />
+          <label className="flex-1 text-sm font-bold" htmlFor={`dd-${office.id}`}>Dinner Delivery</label>
+          <input id={`dd-${office.id}`} type="time" className="input w-32" value={dinner} onChange={(e) => setDinner(e.target.value)} />
+        </div>
+      </div>
+      {dirty ? (
+        <button type="submit" className="btn btn-ghost mt-3" disabled={pending}>
+          Save schedule
+        </button>
+      ) : null}
+    </form>
+  );
+}
+
+const DELAY_OPTIONS = [0, 10, 15, 20, 30, 45, 60, 90, 120];
+
+/** Today's delivery running late: push today's estimate only; the regular
+ * schedule stays unchanged. Members see the orange delayed banner. */
+function UpdateDelivery({ office }: { office: LocationRow }) {
+  const { act, pending } = useAct();
+  const [slot, setSlot] = useState<"LUNCH" | "DINNER">("LUNCH");
+  const currentDelay = slot === "LUNCH" ? office.lunchDelay : office.dinnerDelay;
+  const [delay, setDelay] = useState(currentDelay);
+  const base = slot === "LUNCH" ? office.lunchDelivery : office.dinnerDelivery;
+  return (
+    <div className="mt-3 rounded-2xl bg-[#FFF1E0] p-3.5 dark:bg-[#2A1D0E]">
+      <p className="flex items-center gap-2 text-[15px] font-extrabold text-[#D9480F] dark:text-[#FFA94D]">
+        <Clock className="h-5 w-5" /> Update Delivery (If Late)
+      </p>
+      <p className="mt-0.5 text-xs text-ink-muted">Update today&apos;s delivery time only — regular schedule remains unchanged.</p>
+      {office.lunchDelay > 0 || office.dinnerDelay > 0 ? (
+        <p className="mt-2 text-xs font-bold text-[#D9480F] dark:text-[#FFA94D]">
+          {office.lunchDelay > 0 ? `Lunch today: ${fmtHHmm12(office.lunchDelivery, office.lunchDelay)} (+${office.lunchDelay}m) ` : ""}
+          {office.dinnerDelay > 0 ? `Dinner today: ${fmtHHmm12(office.dinnerDelivery, office.dinnerDelay)} (+${office.dinnerDelay}m)` : ""}
+        </p>
+      ) : null}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {(["LUNCH", "DINNER"] as const).map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => {
+              setSlot(s);
+              setDelay(s === "LUNCH" ? office.lunchDelay : office.dinnerDelay);
+            }}
+            className={cn(
+              "flex items-center justify-center gap-1.5 rounded-full py-2 text-sm font-bold transition",
+              slot === s ? "bg-[#5B4CF5] text-white" : "border border-line bg-rice text-ink-muted",
+            )}
+          >
+            {s === "LUNCH" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {s === "LUNCH" ? "Lunch" : "Dinner"}
+          </button>
+        ))}
+      </div>
+      <label className="field-label mt-3" htmlFor={`delay-${office.id}`}>Delay Time (Minutes)</label>
+      <select id={`delay-${office.id}`} className="input" value={delay} onChange={(e) => setDelay(Number(e.target.value))}>
+        {DELAY_OPTIONS.map((m) => (
+          <option key={m} value={m}>
+            {m === 0 ? "No delay (on schedule)" : `${m} Minutes`}
+          </option>
+        ))}
+      </select>
+      <p className="mt-2.5 rounded-xl bg-[#EFEBFF] px-3 py-2 text-sm dark:bg-[#1c1a2e]">
+        New Estimated Delivery Time:{" "}
+        <span className="font-extrabold text-[#3B2FBF] dark:text-[#B7AEFF]">
+          {fmtHHmm12(base, delay)} ({slot === "LUNCH" ? "Lunch" : "Dinner"})
+        </span>
+      </p>
+      <button
+        type="button"
+        className="btn mt-3 w-full bg-[#5B4CF5] font-bold text-white hover:bg-[#4A3EDB] disabled:opacity-50"
+        disabled={pending || delay === currentDelay}
+        onClick={() =>
+          act(() => updateDeliveryDelayAction(office.id, slot, delay), {
+            success: delay === 0 ? "Delivery back on schedule" : `Delivery updated: ${fmtHHmm12(base, delay)}`,
+          })
+        }
+      >
+        ✓ Update Delivery
+      </button>
+    </div>
+  );
+}
 
 export function LocationCard({ office }: { office: LocationRow }) {
   const { act, pending } = useAct();
@@ -156,6 +284,9 @@ export function LocationCard({ office }: { office: LocationRow }) {
           </button>
         </div>
       </form>
+
+      <DeliverySchedule office={office} />
+      <UpdateDelivery office={office} />
 
       <div className="mt-3 rounded-xl border border-line bg-ink/5 p-3">
         <div className="flex items-center justify-between gap-3">

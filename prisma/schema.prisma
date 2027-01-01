@@ -122,6 +122,11 @@ model Office {
   active        Boolean @default(true)
   lunchCutoff   String  @default("13:00") // HH:mm, Asia/Dhaka
   dinnerCutoff  String  @default("20:00")
+  // Regular delivery times per location (HH:mm, Asia/Dhaka). Members see
+  // these as Estimated Delivery on their order card; a DeliveryDelay row
+  // pushes today's estimate later when delivery is running late.
+  lunchDelivery  String @default("12:30")
+  dinnerDelivery String @default("20:30")
   offerDinner   Boolean @default(true)
   createdAt     DateTime @default(now())
 
@@ -132,6 +137,20 @@ model Office {
   dayOffs  DayOff[]
   floors   Floor[]
   companies Company[]
+  deliveryDelays DeliveryDelay[]
+}
+
+// Today's delivery running late for one office+slot: estimated delivery =
+// the office's regular delivery time + delayMinutes, for this date only.
+// Regular schedule stays unchanged (mockup: "Update Delivery (If Late)").
+model DeliveryDelay {
+  officeId     String
+  date         String // YYYY-MM-DD (Asia/Dhaka)
+  slot         Slot
+  delayMinutes Int
+  office       Office @relation(fields: [officeId], references: [id], onDelete: Cascade)
+
+  @@id([officeId, date, slot])
 }
 
 // A named floor belonging to one building (Office). Dynamic: admins add/edit/delete
