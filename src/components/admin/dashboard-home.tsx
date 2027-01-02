@@ -386,11 +386,14 @@ function StatTile({
   iconClass?: string;
 }) {
   return (
-    <article className={cn("flex flex-col items-start gap-2.5 rounded-[1.25rem] p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5", className)}>
-      <span className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/20 dark:bg-white/10", iconClass)}>{icon}</span>
-      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <span className={cn("text-[13px] font-semibold leading-tight sm:text-[16px]", labelClass)}>{label}:</span>
-        <span className={cn("tnum whitespace-nowrap text-[24px] font-extrabold leading-none tracking-tight sm:text-[34px]", valueClass)}>{value}</span>
+    <article className={cn("flex min-h-[132px] flex-col items-start rounded-[1.25rem] p-4 sm:min-h-0 sm:flex-row sm:items-center sm:gap-4 sm:p-5", className)}>
+      <span className={cn("order-last mt-auto pt-3 sm:order-first sm:mt-0 sm:grid sm:h-12 sm:w-12 sm:shrink-0 sm:place-items-center sm:rounded-full sm:bg-white/20 sm:pt-0 dark:sm:bg-white/10", iconClass)}>{icon}</span>
+      <span className="min-w-0 sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-2">
+        <span className={cn("block text-[15px] font-semibold leading-tight sm:inline sm:text-[16px]", labelClass)}>
+          {label}
+          <span className="hidden sm:inline">:</span>
+        </span>
+        <span className={cn("tnum mt-2 block whitespace-nowrap text-[38px] font-extrabold leading-none tracking-tight sm:mt-0 sm:inline sm:text-[34px]", valueClass)}>{value}</span>
       </span>
     </article>
   );
