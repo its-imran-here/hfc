@@ -331,11 +331,11 @@ function ExistingOrders({
               <PaymentPill status={o.paymentStatus} />
             </div>
             {o.editable ? (
-              <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-line pt-3.5">
+              <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-line pt-3">
                 <EditOrderButton orderId={o.id} variant="block" />
                 <button
                   type="button"
-                  className="flex items-center justify-center gap-1.5 rounded-2xl bg-[#FDECEC] py-3.5 text-[16px] font-bold text-[#E03131] transition hover:bg-[#FBDCDC] disabled:opacity-50 dark:bg-[#2A1414] dark:text-[#FF8787]"
+                  className="flex items-center justify-center gap-1.5 rounded-2xl bg-[#FDECEC] py-2.5 text-[15px] font-bold text-[#E03131] transition hover:bg-[#FBDCDC] disabled:opacity-50 dark:bg-[#2A1414] dark:text-[#FF8787]"
                   disabled={pending}
                   onClick={() => onCancel(o.id)}
                 >
@@ -346,17 +346,17 @@ function ExistingOrders({
             {o.estimatedDelivery ? (
               <div
                 className={cn(
-                  "mt-3 rounded-2xl px-3.5 py-2.5",
+                  "mt-2.5 rounded-2xl px-3.5 py-2",
                   o.estimatedDelivery.delayed ? "bg-[#FFF1E0] dark:bg-[#2A1D0E]" : "bg-[#E4F5E4] dark:bg-[#12261A]",
                 )}
               >
                 <p
                   className={cn(
-                    "flex items-center gap-1.5 text-[15px] font-extrabold",
+                    "flex items-center gap-1.5 text-[14px] font-extrabold",
                     o.estimatedDelivery.delayed ? "text-[#D9480F] dark:text-[#FFA94D]" : "text-[#1E7A34] dark:text-[#69DB7C]",
                   )}
                 >
-                  <Clock className="h-[18px] w-[18px]" /> Estimated Delivery: {o.estimatedDelivery.label}
+                  <Clock className="h-4 w-4" /> Estimated Delivery: {o.estimatedDelivery.label}
                 </p>
                 {o.estimatedDelivery.delayed ? (
                   <p className="mt-0.5 text-[13px] text-ink-muted">We apologize for the delay. Thank you for your patience.</p>
