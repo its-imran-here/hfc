@@ -386,11 +386,11 @@ function StatTile({
   iconClass?: string;
 }) {
   return (
-    <article className={cn("flex items-center gap-3.5 rounded-[1.25rem] p-4 sm:gap-4 sm:p-5", className)}>
+    <article className={cn("flex flex-col items-start gap-2.5 rounded-[1.25rem] p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5", className)}>
       <span className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/20 dark:bg-white/10", iconClass)}>{icon}</span>
       <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <span className={cn("text-[15px] font-semibold sm:text-[16px]", labelClass)}>{label}:</span>
-        <span className={cn("tnum text-[30px] font-extrabold leading-none tracking-tight sm:text-[34px]", valueClass)}>{value}</span>
+        <span className={cn("text-[13px] font-semibold leading-tight sm:text-[16px]", labelClass)}>{label}:</span>
+        <span className={cn("tnum whitespace-nowrap text-[24px] font-extrabold leading-none tracking-tight sm:text-[34px]", valueClass)}>{value}</span>
       </span>
     </article>
   );
@@ -419,8 +419,8 @@ function AccountRow({
     <Link href={href} className={cn("flex items-center gap-3.5 rounded-[1.25rem] p-4 sm:p-5", className)}>
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/20 dark:bg-white/10">{icon}</span>
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-        <span className={cn("text-[15px] font-semibold sm:text-[16px]", labelClass)}>{label}:</span>
-        <span className={cn("tnum text-[30px] font-extrabold leading-none tracking-tight", valueClass)}>{value}</span>
+        <span className={cn("text-[13px] font-semibold leading-tight sm:text-[16px]", labelClass)}>{label}:</span>
+        <span className={cn("tnum whitespace-nowrap text-[26px] font-extrabold leading-none tracking-tight sm:text-[30px]", valueClass)}>{value}</span>
       </span>
       <ChevronRight className={cn("h-5 w-5 shrink-0", chevronClass)} />
     </Link>
