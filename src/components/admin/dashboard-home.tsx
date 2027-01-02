@@ -164,7 +164,7 @@ export function DashboardHome({
       </div>
 
       <h2 className="mb-3 mt-7 text-[22px] font-extrabold tracking-tight">Account Overview</h2>
-      <div className="space-y-3">
+      <div className="grid gap-3 lg:grid-cols-2">
         <AccountRow href="/admin/users" label="Active Users" value={stats.activeUsers} icon={<Users className="h-[22px] w-[22px] text-white/60" />} className="bg-[#0B0B0F] text-white dark:bg-[#141417] dark:ring-1 dark:ring-white/10" chevronClass="text-white/35" />
         <AccountRow href="/admin/users?balance=due" label="Users with Due" value={stats.usersWithDue} icon={<UserMinus className="h-[22px] w-[22px] text-[#FF7A7A]" />} className="bg-[#0B0B0F] text-white dark:bg-[#141417] dark:ring-1 dark:ring-white/10" chevronClass="text-white/35" />
         <AccountRow href="/admin/users?balance=due" label="Outstanding Due" value={taka(stats.outstandingDue)} icon={<Wallet className="h-[22px] w-[22px] text-[#E03131]" />} className="bg-[#FDECEC]" labelClass="text-[#16161A]" valueClass="text-[#E03131]" chevronClass="text-[#C9A0A0]" />
@@ -386,10 +386,12 @@ function StatTile({
   iconClass?: string;
 }) {
   return (
-    <article className={cn("flex min-h-[132px] flex-col rounded-[1.25rem] p-4", className)}>
-      <p className={cn("text-[15px] font-semibold", labelClass)}>{label}</p>
-      <p className={cn("tnum mt-2 text-[38px] font-extrabold leading-none tracking-tight", valueClass)}>{value}</p>
-      <span className={cn("mt-auto pt-3", iconClass)}>{icon}</span>
+    <article className={cn("flex items-center gap-3.5 rounded-[1.25rem] p-4 sm:gap-4 sm:p-5", className)}>
+      <span className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/20 dark:bg-white/10", iconClass)}>{icon}</span>
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <span className={cn("text-[15px] font-semibold sm:text-[16px]", labelClass)}>{label}:</span>
+        <span className={cn("tnum text-[30px] font-extrabold leading-none tracking-tight sm:text-[34px]", valueClass)}>{value}</span>
+      </span>
     </article>
   );
 }
@@ -414,15 +416,13 @@ function AccountRow({
   chevronClass?: string;
 }) {
   return (
-    <Link href={href} className={cn("flex items-center rounded-[1.25rem] px-[18px] py-4", className)}>
-      <span>
-        <span className={cn("block text-[17px] font-semibold", labelClass)}>{label}</span>
-        <span className={cn("tnum mt-1 block text-[33px] font-extrabold leading-none tracking-tight", valueClass)}>{value}</span>
+    <Link href={href} className={cn("flex items-center gap-3.5 rounded-[1.25rem] p-4 sm:p-5", className)}>
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/20 dark:bg-white/10">{icon}</span>
+      <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+        <span className={cn("text-[15px] font-semibold sm:text-[16px]", labelClass)}>{label}:</span>
+        <span className={cn("tnum text-[30px] font-extrabold leading-none tracking-tight", valueClass)}>{value}</span>
       </span>
-      <span className="ml-auto flex flex-col items-end gap-3">
-        {icon}
-        <ChevronRight className={cn("h-5 w-5", chevronClass)} />
-      </span>
+      <ChevronRight className={cn("h-5 w-5 shrink-0", chevronClass)} />
     </Link>
   );
 }
