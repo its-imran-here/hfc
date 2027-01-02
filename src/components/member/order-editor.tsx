@@ -55,7 +55,7 @@ export function EditOrderButton({ orderId, variant = "pill" }: { orderId: string
           type="button"
           disabled={loading}
           onClick={open}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#E9E5FF] py-3.5 text-[16px] font-bold text-[#5B4CF5] transition hover:bg-[#DDD5FF] disabled:opacity-50 dark:bg-[#5B4CF5]/20 dark:text-[#C8C2FF]"
+          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#E9E5FF] py-2.5 text-[15px] font-bold text-[#5B4CF5] transition hover:bg-[#DDD5FF] disabled:opacity-50 dark:bg-[#5B4CF5]/20 dark:text-[#C8C2FF]"
         >
           <Pencil className="h-4.5 w-4.5" />
           {loading ? "Opening…" : "Edit Order"}
